@@ -1,0 +1,11 @@
+{
+  "artifact": "com.github.tdesjardins:gwt-ol3:8.7.0:sources",
+  "url": "https://repo.maven.apache.org/maven2/com/github/tdesjardins/gwt-ol3/8.7.0/gwt-ol3-8.7.0-sources.jar",
+  "sha256": "dd1226720fe36a7c9dc727968c59be1547d2349f24f840ed611f19fbcffc46d4",
+  "javaFiles": 287,
+  "javascript": {
+    "ol": "10.8.0",
+    "ol-mapbox-style": "13.4.2",
+    "maplibre-gl": "5.16.0"
+  }
+}

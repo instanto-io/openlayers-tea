@@ -1,0 +1,66 @@
+{
+  "type": "FeatureCollection",
+  "name": "openlayers-tea-london",
+  "features": [
+    {
+      "type": "Feature",
+      "id": "charing-cross",
+      "properties": {
+        "name": "Charing Cross",
+        "kind": "point",
+        "description": "The map view is centered on this feature."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-0.1276, 51.5072]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "london-eye",
+      "properties": {
+        "name": "London Eye",
+        "kind": "point",
+        "description": "A point feature loaded from the local GeoJSON document."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-0.1196, 51.5033]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "british-museum",
+      "properties": {
+        "name": "British Museum",
+        "kind": "point",
+        "description": "Select a feature to read its properties in Java."
+      },
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-0.127, 51.5194]
+      }
+    },
+    {
+      "type": "Feature",
+      "id": "westminster",
+      "properties": {
+        "name": "City of Westminster",
+        "kind": "area",
+        "description": "A polygon feature sharing the layer style with the points."
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [
+          [
+            [-0.151, 51.5],
+            [-0.111, 51.5],
+            [-0.111, 51.517],
+            [-0.151, 51.517],
+            [-0.151, 51.5]
+          ]
+        ]
+      }
+    }
+  ]
+}

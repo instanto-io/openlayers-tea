@@ -1,0 +1,34 @@
+OpenLayers for TeaVM
+Copyright 2026 Carl Stainton
+
+The OpenLayers Java API in openlayers-compat is adapted at build time from
+com.github.tdesjardins:gwt-ol3:8.7.0:sources, Copyright 2014-2025 gwt-ol
+(Tino Desjardins and contributors), under the Apache License, Version 2.0.
+Upstream: https://github.com/tdesjardins/gwt-ol3
+Baseline: 287 Java files. The module's upstream.json records the archive URL
+and verified SHA-256.
+
+The build downloads the pinned source archive from Maven Central; adapted
+sources stay under target/. No edited copy of gwt-ol3 is maintained here.
+Modified generated files carry the adapter's modification notice and retain
+their original notices.
+
+The local additions are the ol-mapbox-style facade, the MapLibre renderer
+layer binding, the OpenLayers resource loader, the TeaVM source-adaptation
+build and the showcase.
+
+OpenLayers 10.8.0 (BSD-2-Clause), ol-mapbox-style 13.4.2 (BSD-2-Clause) and
+MapLibre GL JS 5.16.0 (BSD-3-Clause) are distributed separately as npm WebJars.
+Their license files remain in the WebJars and in the showcase's webjars/
+directories.
+
+The @geoblocks/ol-maplibre-layer 2.0.0 package, Copyright 2019-present
+camptocamp SA, is BSD-3-Clause. It is published here as the
+io.instanto:ol-maplibre-layer-webjar artifact. The WebJar packages the pinned
+upstream npm release and a UMD browser bundle; its npm tarball, integrity,
+Rollup inputs and bundle SHA-256 are recorded in the packaged manifest.json and
+in the WebJar module. Its license is packaged under
+webjars/ol-maplibre-layer/2.0.0/.
+
+Third-party dependencies retain their own license terms and notices; this
+notice is not a complete dependency audit.

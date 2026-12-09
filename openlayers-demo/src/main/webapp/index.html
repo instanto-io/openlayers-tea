@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Explore OpenLayers, ol-mapbox-style, MapLibre GL and GeoJSON from Java with TeaVM.">
+<title>OpenLayers for TeaVM · Map showcase</title>
+<link rel="stylesheet" href="showcase.css">
+</head>
+<body>
+<header class="topbar"><a class="brand" href="./"><span class="brand-icon" aria-hidden="true">↗</span> openlayers-tea<span class="brand-label">/ showcase</span></a><a href="https://github.com/instanto-io/openlayers-tea">View source <span aria-hidden="true">↗</span></a></header>
+<main>
+<section class="intro"><div><p class="eyebrow">JAVA MEETS THE MAP</p><h1>One map.<br>Four scenes.</h1><p class="lede">OpenLayers views and layers, driven by the adapted Java API and compiled with TeaVM. Switch between raster tiles, an ol-mapbox-style document, the MapLibre renderer layer and GeoJSON features.</p></div><div class="intro-note"><span class="live-dot"></span> Interactive examples<span>OpenLayers 10.8 · ol-mapbox-style 13.4</span><span>MapLibre GL 5.16 · ol-maplibre-layer 2.0</span></div></section>
+<div class="workspace">
+<aside class="sidebar"><p class="eyebrow">EXPLORE THE API</p><nav aria-label="Map examples">
+<button id="scene-raster" class="scene" aria-pressed="true"><span class="scene-number">01</span><span><strong>Raster map</strong><small>ol.Map, ol.View, OSM tiles</small></span><span aria-hidden="true">↗</span></button>
+<button id="scene-style" class="scene" aria-pressed="false"><span class="scene-number">02</span><span><strong>MapLibre style</strong><small>ol-mapbox-style apply()</small></span><span aria-hidden="true">↗</span></button>
+<button id="scene-renderer" class="scene" aria-pressed="false"><span class="scene-number">03</span><span><strong>MapLibre renderer</strong><small>ol-maplibre-layer in a layer</small></span><span aria-hidden="true">↗</span></button>
+<button id="scene-vector" class="scene" aria-pressed="false"><span class="scene-number">04</span><span><strong>Vector &amp; GeoJSON</strong><small>features, style, popup</small></span><span aria-hidden="true">↗</span></button>
+</nav><div class="field-note"><span class="eyebrow">FIELD NOTES</span><p id="scene-details">Scenes 02 and 03 consume the same local style document through two different renderers. Scene 04 loads a GeoJSON file and reads feature properties on click.</p></div></aside>
+<section class="example" aria-labelledby="scene-title"><div class="example-heading"><div><h2 id="scene-title">OpenLayers, from Java</h2><p id="scene-description">Loading the Java application…</p></div><span class="location">London, UK</span></div>
+<div class="map-wrap"><div id="map" aria-label="Interactive map of London" tabindex="0"></div></div>
+<div class="map-tools"><div class="controls"><button id="zoom-in">Zoom in</button><button id="zoom-out">Zoom out</button><button id="center">Recenter</button></div><span id="zoom">Zoom: —</span></div>
+<div class="interaction"><p id="position">Click the map to read a coordinate in Java.</p><p id="clicks">Map clicks: 0</p></div>
+<p id="status" role="status" aria-live="polite">Loading…</p>
+</section></div>
+<div class="below"><section class="code-panel"><div class="panel-heading"><h2>The Java behind it</h2><span>API excerpt</span></div><pre><code>OpenLayersResources.whenMapLibreLayerReady(
+    () -&gt; {
+      MapLibreMapOptions gl = OLFactory.createOptions();
+      gl.setStyle("styles/osm-raster.json");
+
+      MapLibreLayerOptions options = OLFactory.createOptions();
+      options.setMapLibreOptions(gl);
+
+      map.addLayer(new MapLibreLayer(options));
+    },
+    error -&gt; showError(error));</code></pre><a href="https://github.com/instanto-io/openlayers-tea/tree/main/openlayers-demo/src/main/java/io/instanto/compat/maps">Explore the full example source ↗</a></section>
+<section class="lifecycle"><p class="eyebrow">TWO STYLE PATHS</p><h2>olms or a MapLibre renderer</h2><p>Scene 02 applies a local Mapbox/MapLibre style document through ol-mapbox-style, producing ordinary OpenLayers layers. Scene 03 hands the same document to MapLibre GL, hosted inside one OpenLayers layer whose center and zoom follow the view.</p><p>No API key or external style service is required. The map is recreated when you switch scenes; listeners and the MapLibre instance are released with the old map.</p></section></div>
+<footer><a href="legal/">Licenses &amp; notices</a><span>OpenLayers for TeaVM · gwt-ol3 adapted to TeaVM</span><span>Map tiles by OpenStreetMap. Tiles need a connection; code and example data are served locally.</span></footer>
+</main><script src="maps.js"></script><script>main();</script>
+</body></html>

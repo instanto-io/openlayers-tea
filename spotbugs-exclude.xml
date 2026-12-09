@@ -1,0 +1,35 @@
+<FindBugsFilter>
+  <!-- The native types below are JavaScript bindings whose methods keep the
+       upstream names. clone() calls the JavaScript clone, not Java Object.clone,
+       so Java Cloneable has no role in their semantics. -->
+  <Match>
+    <Class name="ol.Feature"/>
+    <Bug pattern="CN_IMPLEMENTS_CLONE_BUT_NOT_CLONEABLE"/>
+  </Match>
+  <Match>
+    <Class name="ol.style.Stroke"/>
+    <Bug pattern="CN_IMPLEMENTS_CLONE_BUT_NOT_CLONEABLE"/>
+  </Match>
+  <Match>
+    <Class name="ol.style.Style"/>
+    <Bug pattern="CN_IMPLEMENTS_CLONE_BUT_NOT_CLONEABLE"/>
+  </Match>
+  <Match>
+    <Class name="ol.style.Text"/>
+    <Bug pattern="CN_IMPLEMENTS_CLONE_BUT_NOT_CLONEABLE"/>
+  </Match>
+
+  <!-- ol.ImageData is a JavaScript type that deliberately reuses the browser
+       ImageData simple name; the Java class hierarchy is only a binding. -->
+  <Match>
+    <Class name="ol.ImageData"/>
+    <Bug pattern="NM_SAME_SIMPLE_NAME_AS_SUPERCLASS"/>
+  </Match>
+
+  <!-- OLFactory erases to a JavaScript object; the unchecked cast is how a
+       generic options type is returned from a JsObject factory. -->
+  <Match>
+    <Class name="ol.OLFactory"/>
+    <Bug pattern="BC_IMPOSSIBLE_CAST"/>
+  </Match>
+</FindBugsFilter>

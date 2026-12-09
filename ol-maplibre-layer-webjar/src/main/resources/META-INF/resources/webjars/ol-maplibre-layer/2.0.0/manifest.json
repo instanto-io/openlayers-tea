@@ -1,0 +1,33 @@
+{
+  "package": "@geoblocks/ol-maplibre-layer",
+  "version": "2.0.0",
+  "tarball": "https://registry.npmjs.org/@geoblocks/ol-maplibre-layer/-/ol-maplibre-layer-2.0.0.tgz",
+  "integrity": "sha512-lRpCS5VhTdabQV7axjoSS2yYRH3xpRWcILvN03Nb/Mk22FIHhkrNYqTcini0FMXIx93hJUXcAgjp1AULFc4kvw==",
+  "tarballSha256": "ec913209c4028384e0d427c1ed8e248583bfd9dc980a8e951513e572d9eb89e6",
+  "license": "BSD-3-Clause",
+  "webjar": "io.instanto:ol-maplibre-layer-webjar",
+  "webjarVersion": "2.0.0-SNAPSHOT",
+  "webjarPath": "META-INF/resources/webjars/ol-maplibre-layer/2.0.0",
+  "bundle": "dist/ol-maplibre-layer.js",
+  "bundleSha256": "b3e8f23b970601d04d88fa9b89b2db3c0800dfbdf503ce9a7e9121adcdb2bf8d",
+  "bundleFormat": "UMD, global olml",
+  "bundleInput": "package/lib/index.js",
+  "bundleName": "olml",
+  "bundler": "rollup 4.70.0",
+  "externals": [
+    "maplibre-gl -> globalThis.maplibregl",
+    "ol/layer/Layer.js -> globalThis.ol.layer.Layer",
+    "ol/events/Event.js -> globalThis.ol.events.Event",
+    "ol/Observable.js -> globalThis.ol.Observable",
+    "ol/source.js -> globalThis.ol.source",
+    "ol/math.js -> globalThis.ol.math",
+    "ol/proj.js -> globalThis.ol.proj",
+    "ol/renderer/Layer.js -> globalThis.ol.renderer.Layer",
+    "ol/format/GeoJSON.js -> globalThis.ol.format.GeoJSON",
+    "ol/geom.js -> globalThis.ol.geom"
+  ],
+  "peerDependencies": {
+    "maplibre-gl": ">=5.11.0",
+    "ol": "^6 || ^7 || ^8 || ^9 || ^10"
+  }
+}

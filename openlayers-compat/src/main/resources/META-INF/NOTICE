@@ -1,0 +1,22 @@
+OpenLayers for TeaVM API module
+Copyright 2026 Carl Stainton
+
+Based on gwt-ol3 8.7.0, Copyright 2014-2025 gwt-ol, by Tino Desjardins and
+the gwt-ol contributors, under the Apache License, Version 2.0.
+Upstream: https://github.com/tdesjardins/gwt-ol3
+Baseline: com.github.tdesjardins:gwt-ol3:8.7.0:sources (287 Java files).
+The module's upstream.json records the archive URL and verified SHA-256.
+
+openlayers-compat adapts the upstream sources at build time for TeaVM. Local
+additions include the ol-mapbox-style facade, the MapLibre renderer layer
+binding and the runtime resource loader. Generated source files carry a
+modification notice and retain their original notices. Build-time source
+adaptation may make additional changes.
+
+The @geoblocks/ol-maplibre-layer 2.0.0 WebJar is Copyright 2019-present
+camptocamp SA and BSD-3-Clause. It packages the pinned upstream npm release and
+a UMD browser bundle; provenance is recorded in the WebJar's manifest.json.
+
+The module LICENSE retains the Apache 2.0 text and the upstream attribution.
+OpenLayers, ol-mapbox-style and MapLibre GL JS are separate WebJar
+distributions under their own BSD licenses; see the repository NOTICE.
