@@ -277,6 +277,35 @@ h1 {
   gap: 8px;
 }
 
+.tool-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 10px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  background: #faf8f1;
+}
+
+.tool-row[hidden] {
+  display: none;
+}
+
+.tool-label {
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.tool-status {
+  color: var(--muted);
+  font-size: 13px;
+}
+
 button {
   padding: 8px 13px;
   border: 1px solid var(--line);

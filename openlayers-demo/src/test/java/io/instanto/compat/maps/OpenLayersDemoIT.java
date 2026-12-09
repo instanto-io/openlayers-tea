@@ -190,6 +190,64 @@ public class OpenLayersDemoIT {
               .setPath(Path.of("target/openlayers-vector.png"))
               .setFullPage(true));
 
+      page.locator("#scene-projection").click();
+      page.waitForFunction(
+          "document.querySelector('#status').textContent.startsWith('Ready · EPSG:3857')",
+          null,
+          new Page.WaitForFunctionOptions().setTimeout(30_000));
+      assertEquals("EPSG:3857", page.locator("body").getAttribute("data-projection"));
+      assertEquals("true", page.locator("#proj-3857").getAttribute("aria-pressed"));
+      assertTrue(page.locator("#projection-tools").isVisible());
+      assertFalse(page.locator("#edit-tools").isVisible());
+      assertTrue(page.locator(".ol-zoomslider").count() > 0);
+      assertTrue(page.locator(".ol-overviewmap").count() > 0);
+      page.waitForFunction("document.querySelectorAll('.ol-layer canvas').length > 0");
+      page.screenshot(
+          new Page.ScreenshotOptions()
+              .setPath(Path.of("target/openlayers-projection.png"))
+              .setFullPage(true));
+
+      page.locator("#proj-4326").click();
+      page.waitForFunction("document.body.dataset.projection === 'EPSG:4326'");
+      page.waitForFunction("document.querySelector('#status').textContent.includes('EPSG:4326')");
+      assertEquals("true", page.locator("#proj-4326").getAttribute("aria-pressed"));
+      assertEquals("false", page.locator("#proj-3857").getAttribute("aria-pressed"));
+      page.locator("#rotate").click();
+      page.waitForFunction("Number(document.body.dataset.rotation) > 0");
+      assertEquals("true", page.locator("#rotate").getAttribute("aria-pressed"));
+
+      page.locator("#scene-edit").click();
+      page.waitForFunction(
+          "document.querySelector('#status').textContent.startsWith('Ready · edit')",
+          null,
+          new Page.WaitForFunctionOptions().setTimeout(30_000));
+      assertEquals("4", page.locator("body").getAttribute("data-edit-count"));
+      assertTrue(page.locator("#edit-tools").isVisible());
+      assertFalse(page.locator("#projection-tools").isVisible());
+
+      page.locator("#draw-point").click();
+      page.waitForFunction("document.body.dataset.editMode === 'Point'");
+      page.locator("#map").click();
+      page.waitForFunction("document.body.dataset.editCount === '5'");
+      assertEquals("true", page.locator("#draw-point").getAttribute("aria-pressed"));
+
+      page.locator("#edit-modify").click();
+      page.waitForFunction("document.body.dataset.editMode === 'modify'");
+      assertEquals("true", page.locator("#edit-modify").getAttribute("aria-pressed"));
+
+      page.locator("#edit-select").click();
+      page.waitForFunction("document.body.dataset.editMode === 'select'");
+      page.waitForTimeout(400);
+      page.locator("#map").click();
+      page.waitForFunction("Number(document.body.dataset.editSelected) > 0");
+      page.screenshot(
+          new Page.ScreenshotOptions()
+              .setPath(Path.of("target/openlayers-edit.png"))
+              .setFullPage(true));
+
+      page.locator("#edit-delete").click();
+      page.waitForFunction("Number(document.body.dataset.editCount) < 5");
+
       page.locator("#scene-raster").click();
       page.waitForFunction(
           "document.querySelector('#status').textContent.includes('OpenLayers OSM')");

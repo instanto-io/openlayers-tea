@@ -1,6 +1,6 @@
 # OpenLayers showcase
 
-The showcase is a TeaVM-compiled page with four scenes:
+The showcase is a TeaVM-compiled page with six scenes:
 
 1. a raster OpenLayers map using `ol.Map`, `ol.View` and `ol.source.OSM`;
 2. a MapLibre-style scene built from the local `styles/osm-raster.json`
@@ -8,7 +8,11 @@ The showcase is a TeaVM-compiled page with four scenes:
 3. the same style rendered by MapLibre GL through the `ol-maplibre-layer`
    binding;
 4. a GeoJSON vector layer with shared point/polygon styling, a scale line and
-   an overlay popup that reads feature properties on click.
+   an overlay popup that reads feature properties on click;
+5. a projection switcher that renders the same features in Web Mercator or
+   WGS84, with view rotation, a zoom slider and an overview map;
+6. an editable GeoJSON scene with select, modify, snap, draw and delete
+   interactions.
 
 All scenes come from Java. The page also demonstrates map events, zoom and
 recenter controls, scene destruction/recreation, loader sharing and packaged
@@ -44,13 +48,18 @@ Chromium through Playwright, and:
   state, canvas size and shared script loads;
 - switches to the vector scene, checks the GeoJSON feature count, clicks the
   centre feature and reads the popup properties;
+- switches to the projection scene, checks Mercator/WGS84 switching, rotation,
+  the zoom slider and the overview map;
+- switches to the edit scene, draws a point, selects it, deletes it and checks
+  the feature count;
 - switches back to the raster scene and checks that listeners do not leak;
 - validates the legal page links.
 
 The tile endpoint is intercepted with a generated PNG, so the contract is
 deterministic and does not depend on the public tile service. Screenshots are
 written to `target/openlayers-raster.png`, `target/openlayers-mapbox-style.png`,
-`target/openlayers-maplibre-layer.png` and `target/openlayers-vector.png`.
+`target/openlayers-maplibre-layer.png`, `target/openlayers-vector.png`,
+`target/openlayers-projection.png` and `target/openlayers-edit.png`.
 
 To run only the browser contract after a build:
 

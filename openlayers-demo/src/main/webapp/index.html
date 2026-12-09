@@ -9,32 +9,36 @@
 <body>
 <header class="topbar"><a class="brand" href="./"><span class="brand-icon" aria-hidden="true">↗</span> openlayers-tea<span class="brand-label">/ showcase</span></a><a href="https://github.com/instanto-io/openlayers-tea">View source <span aria-hidden="true">↗</span></a></header>
 <main>
-<section class="intro"><div><p class="eyebrow">JAVA MEETS THE MAP</p><h1>One map.<br>Four scenes.</h1><p class="lede">OpenLayers views and layers, driven by the adapted Java API and compiled with TeaVM. Switch between raster tiles, an ol-mapbox-style document, the MapLibre renderer layer and GeoJSON features.</p></div><div class="intro-note"><span class="live-dot"></span> Interactive examples<span>OpenLayers 10.8 · ol-mapbox-style 13.4</span><span>MapLibre GL 5.16 · ol-maplibre-layer 2.0</span></div></section>
+<section class="intro"><div><p class="eyebrow">JAVA MEETS THE MAP</p><h1>One map.<br>Six scenes.</h1><p class="lede">OpenLayers views and layers, driven by the adapted Java API and compiled with TeaVM. Explore raster and styled maps, a MapLibre renderer, GeoJSON, projection switching and interactive feature editing.</p></div><div class="intro-note"><span class="live-dot"></span> Interactive examples<span>OpenLayers 10.8 · ol-mapbox-style 13.4</span><span>MapLibre GL 5.16 · ol-maplibre-layer 2.0</span></div></section>
 <div class="workspace">
 <aside class="sidebar"><p class="eyebrow">EXPLORE THE API</p><nav aria-label="Map examples">
 <button id="scene-raster" class="scene" aria-pressed="true"><span class="scene-number">01</span><span><strong>Raster map</strong><small>ol.Map, ol.View, OSM tiles</small></span><span aria-hidden="true">↗</span></button>
 <button id="scene-style" class="scene" aria-pressed="false"><span class="scene-number">02</span><span><strong>MapLibre style</strong><small>ol-mapbox-style apply()</small></span><span aria-hidden="true">↗</span></button>
 <button id="scene-renderer" class="scene" aria-pressed="false"><span class="scene-number">03</span><span><strong>MapLibre renderer</strong><small>ol-maplibre-layer in a layer</small></span><span aria-hidden="true">↗</span></button>
 <button id="scene-vector" class="scene" aria-pressed="false"><span class="scene-number">04</span><span><strong>Vector &amp; GeoJSON</strong><small>features, style, popup</small></span><span aria-hidden="true">↗</span></button>
-</nav><div class="field-note"><span class="eyebrow">FIELD NOTES</span><p id="scene-details">Scenes 02 and 03 consume the same local style document through two different renderers. Scene 04 loads a GeoJSON file and reads feature properties on click.</p></div></aside>
+<button id="scene-projection" class="scene" aria-pressed="false"><span class="scene-number">05</span><span><strong>Projection switcher</strong><small>Mercator · WGS84 · rotation</small></span><span aria-hidden="true">↗</span></button>
+<button id="scene-edit" class="scene" aria-pressed="false"><span class="scene-number">06</span><span><strong>Draw &amp; edit</strong><small>select · modify · draw</small></span><span aria-hidden="true">↗</span></button>
+</nav><div class="field-note"><span class="eyebrow">FIELD NOTES</span><p id="scene-details">Scenes 02 and 03 consume the same local style document through two different renderers. Scene 05 reprojects the same features and rotates the view. Scene 06 adds select, modify, snap and draw interactions.</p></div></aside>
 <section class="example" aria-labelledby="scene-title"><div class="example-heading"><div><h2 id="scene-title">OpenLayers, from Java</h2><p id="scene-description">Loading the Java application…</p></div><span class="location">London, UK</span></div>
 <div class="map-wrap"><div id="map" aria-label="Interactive map of London" tabindex="0"></div></div>
 <div class="map-tools"><div class="controls"><button id="zoom-in">Zoom in</button><button id="zoom-out">Zoom out</button><button id="center">Recenter</button></div><span id="zoom">Zoom: —</span></div>
+<div id="projection-tools" class="tool-row" hidden><span class="tool-label">Projection</span><button id="proj-3857" aria-pressed="true">Mercator</button><button id="proj-4326" aria-pressed="false">WGS84</button><button id="rotate" aria-pressed="false">Rotate 30°</button><span id="projection-status" class="tool-status">EPSG:3857 · 0°</span></div>
+<div id="edit-tools" class="tool-row" hidden><span class="tool-label">Edit</span><button id="edit-select" aria-pressed="true">Select</button><button id="edit-modify" aria-pressed="false">Modify</button><button id="draw-point" aria-pressed="false">Draw point</button><button id="draw-line" aria-pressed="false">Draw line</button><button id="draw-polygon" aria-pressed="false">Draw polygon</button><button id="edit-delete">Delete selected</button><button id="edit-clear">Clear</button><span id="edit-status" class="tool-status">4 features</span></div>
 <div class="interaction"><p id="position">Click the map to read a coordinate in Java.</p><p id="clicks">Map clicks: 0</p></div>
 <p id="status" role="status" aria-live="polite">Loading…</p>
 </section></div>
-<div class="below"><section class="code-panel"><div class="panel-heading"><h2>The Java behind it</h2><span>API excerpt</span></div><pre><code>OpenLayersResources.whenMapLibreLayerReady(
-    () -&gt; {
-      MapLibreMapOptions gl = OLFactory.createOptions();
-      gl.setStyle("styles/osm-raster.json");
+<div class="below"><section class="code-panel"><div class="panel-heading"><h2>The Java behind it</h2><span>API excerpt</span></div><pre><code>SelectOptions selectOptions = OLFactory.createOptions();
+selectOptions.setMulti(true);
+map.addInteraction(new Select(selectOptions));
 
-      MapLibreLayerOptions options = OLFactory.createOptions();
-      options.setMapLibreOptions(gl);
+ModifyOptions modifyOptions = OLFactory.createOptions();
+modifyOptions.setSource(editSource);
+map.addInteraction(new Modify(modifyOptions));
 
-      map.addLayer(new MapLibreLayer(options));
-    },
-    error -&gt; showError(error));</code></pre><a href="https://github.com/instanto-io/openlayers-tea/tree/main/openlayers-demo/src/main/java/io/instanto/compat/maps">Explore the full example source ↗</a></section>
-<section class="lifecycle"><p class="eyebrow">TWO STYLE PATHS</p><h2>olms or a MapLibre renderer</h2><p>Scene 02 applies a local Mapbox/MapLibre style document through ol-mapbox-style, producing ordinary OpenLayers layers. Scene 03 hands the same document to MapLibre GL, hosted inside one OpenLayers layer whose center and zoom follow the view.</p><p>No API key or external style service is required. The map is recreated when you switch scenes; listeners and the MapLibre instance are released with the old map.</p></section></div>
+DrawOptions drawOptions = OLFactory.createOptions();
+drawOptions.setType("Point");
+map.addInteraction(new Draw(drawOptions));</code></pre><a href="https://github.com/instanto-io/openlayers-tea/tree/main/openlayers-demo/src/main/java/io/instanto/compat/maps">Explore the full example source ↗</a></section>
+<section class="lifecycle"><p class="eyebrow">FROM STYLES TO GIS</p><h2>Projections, controls and editing</h2><p>Scene 05 reprojects the same GeoJSON into Web Mercator or WGS84, rotates the view and adds a zoom slider and overview map. Scene 06 wires select, modify, snap and draw interactions to a vector source.</p><p>The map is recreated when you switch scenes, so listeners, interactions and the MapLibre instance are released with the old map.</p></section></div>
 <footer><a href="legal/">Licenses &amp; notices</a><span>OpenLayers for TeaVM · gwt-ol3 adapted to TeaVM</span><span>Map tiles by OpenStreetMap. Tiles need a connection; code and example data are served locally.</span></footer>
 </main><script src="maps.js"></script><script>main();</script>
 </body></html>

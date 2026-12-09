@@ -12,11 +12,22 @@ import ol.Overlay;
 import ol.OverlayOptions;
 import ol.View;
 import ol.ViewOptions;
+import ol.control.OverviewMap;
+import ol.control.OverviewMapOptions;
 import ol.control.ScaleLine;
 import ol.control.ScaleLineOptions;
+import ol.control.ZoomSlider;
 import ol.event.EventListener;
 import ol.format.GeoJson;
 import ol.format.GeoJsonOptions;
+import ol.interaction.Draw;
+import ol.interaction.DrawOptions;
+import ol.interaction.Modify;
+import ol.interaction.ModifyOptions;
+import ol.interaction.Select;
+import ol.interaction.SelectOptions;
+import ol.interaction.Snap;
+import ol.interaction.SnapOptions;
 import ol.layer.Tile;
 import ol.layer.VectorLayerOptions;
 import ol.mapboxstyle.OpenLayersMapboxStyle;
@@ -44,23 +55,39 @@ public final class OpenLayersDemo {
   private static final String ARIA_PRESSED = "aria-pressed";
   private static final String STYLE_URL = "styles/osm-raster.json";
   private static final String VECTOR_URL = "data/london.geojson";
+  private static final String MERCATOR = "EPSG:3857";
+  private static final String WGS84 = "EPSG:4326";
   private static final String[] SCENES = {
-    "scene-raster", "scene-style", "scene-renderer", "scene-vector"
+    "scene-raster",
+    "scene-style",
+    "scene-renderer",
+    "scene-vector",
+    "scene-projection",
+    "scene-edit"
   };
   private static final String[] TITLES = {
-    "Raster map", "MapLibre style", "MapLibre renderer", "Vector & GeoJSON"
+    "Raster map",
+    "MapLibre style",
+    "MapLibre renderer",
+    "Vector & GeoJSON",
+    "Projection switcher",
+    "Draw & edit"
   };
   private static final String[] DESCRIPTIONS = {
     "ol.Map, ol.View and an OpenStreetMap tile layer from Java.",
     "olms.apply() turns a Mapbox/MapLibre style document into OpenLayers layers.",
     "@geoblocks/ol-maplibre-layer renders a MapLibre style inside an OpenLayers layer.",
-    "A GeoJSON source, feature style and click popup built from Java."
+    "A GeoJSON source, feature style and click popup built from Java.",
+    "The same features in Web Mercator or WGS84, with rotation and advanced controls.",
+    "Select, modify, draw and delete features in a GeoJSON source."
   };
 
   private static final int RASTER = 0;
   private static final int STYLE = 1;
   private static final int RENDERER = 2;
   private static final int VECTOR = 3;
+  private static final int PROJECTION = 4;
+  private static final int EDIT = 5;
 
   private static Map map;
   private static int scene;
@@ -70,6 +97,14 @@ public final class OpenLayersDemo {
   private static boolean mapLibreLayerLoading;
   private static Overlay popup;
   private static DivElement popupElement;
+  private static String projectionCode = MERCATOR;
+  private static double rotation;
+  private static ol.source.Vector editSource;
+  private static Select editSelect;
+  private static Modify editModify;
+  private static Draw editDraw;
+  private static Snap editSnap;
+  private static String editMode = "select";
   private static int clicks;
 
   public static void main(String[] args) {
@@ -120,6 +155,36 @@ public final class OpenLayersDemo {
         .getElementById("zoom-out")
         .addEventListener(CLICK_EVENT, event -> adjustZoom(-1));
     DomGlobal.document.getElementById("center").addEventListener(CLICK_EVENT, event -> recenter());
+    DomGlobal.document
+        .getElementById("proj-3857")
+        .addEventListener(CLICK_EVENT, event -> setProjection(MERCATOR));
+    DomGlobal.document
+        .getElementById("proj-4326")
+        .addEventListener(CLICK_EVENT, event -> setProjection(WGS84));
+    DomGlobal.document
+        .getElementById("rotate")
+        .addEventListener(CLICK_EVENT, event -> toggleRotation());
+    DomGlobal.document
+        .getElementById("edit-select")
+        .addEventListener(CLICK_EVENT, event -> setEditMode("select"));
+    DomGlobal.document
+        .getElementById("edit-modify")
+        .addEventListener(CLICK_EVENT, event -> setEditMode("modify"));
+    DomGlobal.document
+        .getElementById("draw-point")
+        .addEventListener(CLICK_EVENT, event -> setEditMode("Point"));
+    DomGlobal.document
+        .getElementById("draw-line")
+        .addEventListener(CLICK_EVENT, event -> setEditMode("LineString"));
+    DomGlobal.document
+        .getElementById("draw-polygon")
+        .addEventListener(CLICK_EVENT, event -> setEditMode("Polygon"));
+    DomGlobal.document
+        .getElementById("edit-delete")
+        .addEventListener(CLICK_EVENT, event -> deleteSelected());
+    DomGlobal.document
+        .getElementById("edit-clear")
+        .addEventListener(CLICK_EVENT, event -> clearFeatures());
   }
 
   private static void showScene() {
@@ -162,13 +227,18 @@ public final class OpenLayersDemo {
 
   private static void render() {
     destroy();
+    String viewCode = scene == PROJECTION ? projectionCode : MERCATOR;
+    Projection projection = Projection.get(viewCode);
     ViewOptions viewOptions = OLFactory.createOptions();
-    viewOptions.setCenter(Projection.fromLonLat(OLFactory.createCoordinate(-0.1276, 51.5072)));
+    viewOptions.setProjection(projection);
+    viewOptions.setCenter(centerFor(projection));
     viewOptions.setZoom(12);
 
     MapOptions mapOptions = OLFactory.createOptions();
     mapOptions.setTarget("map");
-    mapOptions.setView(new View(viewOptions));
+    View view = new View(viewOptions);
+    if (scene == PROJECTION) view.setRotation(rotation);
+    mapOptions.setView(view);
 
     Map current = new Map(mapOptions);
     map = current;
@@ -178,15 +248,29 @@ public final class OpenLayersDemo {
       addMapboxStyle(current);
     } else if (scene == RENDERER) {
       addMapLibreRenderer(current);
-    } else {
+    } else if (scene == VECTOR) {
       addVectorGeoJson(current);
+    } else if (scene == PROJECTION) {
+      addProjectionScene(current, projection);
+    } else {
+      addEditScene(current);
     }
     bindMapEvents(current);
     addScaleLine(current);
     sceneButtons();
     zoomLabel();
     sceneHeadings();
+    toolVisibility();
+    projectionButtons();
+    editButtons();
     status(sceneStatus());
+  }
+
+  private static Coordinate centerFor(Projection projection) {
+    if (WGS84.equals(projection.getCode())) {
+      return OLFactory.createCoordinate(-0.1276, 51.5072);
+    }
+    return Projection.fromLonLat(OLFactory.createCoordinate(-0.1276, 51.5072));
   }
 
   private static void addRaster(Map current) {
@@ -241,6 +325,103 @@ public final class OpenLayersDemo {
               status("Ready · MapLibre renderer");
             });
     current.addLayer(layer);
+  }
+
+  private static void addProjectionScene(Map current, Projection projection) {
+    GeoJsonOptions geoJsonOptions = OLFactory.createOptions();
+    geoJsonOptions.setFeatureProjection(projection);
+    VectorOptions sourceOptions = OLFactory.createOptions();
+    sourceOptions.setUrl(VECTOR_URL);
+    sourceOptions.setFormat(new GeoJson(geoJsonOptions));
+    ol.source.Vector source = new ol.source.Vector(sourceOptions);
+
+    VectorLayerOptions layerOptions = OLFactory.createOptions();
+    layerOptions.setSource(source);
+    layerOptions.setStyle(vectorStyle());
+    ol.layer.Vector layer = new ol.layer.Vector(layerOptions);
+    current.addLayer(layer);
+
+    source.once(
+        "featuresloadend",
+        (EventListener<ol.events.Event>)
+            event -> {
+              if (map != current) return;
+              DomGlobal.document.body.setAttribute(
+                  "data-projection-features", String.valueOf(source.getFeatures().length));
+              status(
+                  "Ready · "
+                      + projection.getCode()
+                      + " ("
+                      + source.getFeatures().length
+                      + " features)");
+            });
+    source.once(
+        "featuresloaderror",
+        (EventListener<ol.events.Event>)
+            event -> {
+              if (map == current) loadFailed("Could not load " + VECTOR_URL);
+            });
+
+    current.addControl(new ZoomSlider());
+    ol.Collection<ol.layer.Layer> overviewLayers = OLFactory.createCollection();
+    overviewLayers.push(layer);
+    OverviewMapOptions overviewOptions = OLFactory.createOptions();
+    overviewOptions.setCollapsed(true);
+    overviewOptions.setLayers(overviewLayers);
+    current.addControl(new OverviewMap(overviewOptions));
+
+    DomGlobal.document.body.setAttribute("data-projection", projection.getCode());
+    DomGlobal.document.body.setAttribute("data-rotation", String.valueOf(rotation));
+  }
+
+  private static void addEditScene(Map current) {
+    current.addLayer(new Tile(OLFactory.createLayerOptionsWithSource(new Osm())));
+
+    GeoJsonOptions geoJsonOptions = OLFactory.createOptions();
+    geoJsonOptions.setFeatureProjection(Projection.get(MERCATOR));
+    VectorOptions sourceOptions = OLFactory.createOptions();
+    sourceOptions.setUrl(VECTOR_URL);
+    sourceOptions.setFormat(new GeoJson(geoJsonOptions));
+    editSource = new ol.source.Vector(sourceOptions);
+
+    VectorLayerOptions layerOptions = OLFactory.createOptions();
+    layerOptions.setSource(editSource);
+    layerOptions.setStyle(vectorStyle());
+    current.addLayer(new ol.layer.Vector(layerOptions));
+
+    SelectOptions selectOptions = OLFactory.createOptions();
+    selectOptions.setMulti(true);
+    editSelect = new Select(selectOptions);
+    current.addInteraction(editSelect);
+    editSelect.addSelectChangedListener(
+        event -> {
+          if (editSelect == null) return;
+          int selected = editSelect.getFeatures().getLength();
+          DomGlobal.document.body.setAttribute("data-edit-selected", String.valueOf(selected));
+          status("Selected " + selected + " feature(s)");
+        });
+
+    SnapOptions snapOptions = OLFactory.createOptions();
+    snapOptions.setSource(editSource);
+    editSnap = new Snap(snapOptions);
+    current.addInteraction(editSnap);
+
+    editSource.once(
+        "featuresloadend",
+        (EventListener<ol.events.Event>)
+            event -> {
+              if (map != current) return;
+              updateEditCount();
+              status("Ready · edit (" + editSource.getFeatures().length + " features)");
+            });
+    editSource.once(
+        "featuresloaderror",
+        (EventListener<ol.events.Event>)
+            event -> {
+              if (map == current) loadFailed("Could not load " + VECTOR_URL);
+            });
+
+    setEditMode("select");
   }
 
   private static void addVectorGeoJson(Map current) {
@@ -328,6 +509,9 @@ public final class OpenLayersDemo {
               DomGlobal.document.getElementById("position").textContent =
                   "Last click: " + round(coordinate.getX()) + ", " + round(coordinate.getY());
               if (scene == VECTOR) showFeature(current, event);
+              if (scene == EDIT) {
+                DomGlobal.setTimeout(ignored -> updateEditSelection(), 0);
+              }
             });
     current.on("moveend", (EventListener<ol.events.Event>) event -> zoomLabel());
   }
@@ -356,6 +540,127 @@ public final class OpenLayersDemo {
     return value == null ? "" : String.valueOf(value);
   }
 
+  private static void setProjection(String code) {
+    projectionCode = code;
+    rotation = 0;
+    scene = PROJECTION;
+    showScene();
+  }
+
+  private static void toggleRotation() {
+    if (map == null || scene != PROJECTION) return;
+    rotation = Math.abs(rotation) < 1e-9 ? Math.toRadians(30) : 0;
+    map.getView().setRotation(rotation);
+    DomGlobal.document.body.setAttribute("data-rotation", String.valueOf(rotation));
+    projectionButtons();
+    status("Rotation " + Math.round(Math.toDegrees(rotation)) + "°");
+  }
+
+  private static void setEditMode(String mode) {
+    if (map == null || editSource == null) return;
+    if (editDraw != null) {
+      map.removeInteraction(editDraw);
+      editDraw = null;
+    }
+    if (editModify != null) {
+      map.removeInteraction(editModify);
+      editModify = null;
+    }
+    editMode = mode;
+    if ("modify".equals(mode)) {
+      ModifyOptions options = OLFactory.createOptions();
+      options.setSource(editSource);
+      editModify = new Modify(options);
+      map.addInteraction(editModify);
+      status("Modify · drag a vertex");
+    } else if ("select".equals(mode)) {
+      status("Select · click a feature");
+    } else {
+      DrawOptions options = OLFactory.createOptions();
+      options.setType(mode);
+      editDraw = new Draw(options);
+      editDraw.on(
+          "drawend",
+          (EventListener<Draw.Event>)
+              event -> {
+                editSource.addFeature(event.getFeature());
+                updateEditCount();
+                status("Added a " + mode + " feature");
+              });
+      map.addInteraction(editDraw);
+      status("Draw " + mode + " · click the map");
+    }
+    DomGlobal.document.body.setAttribute("data-edit-mode", mode);
+    editButtons();
+  }
+
+  private static void deleteSelected() {
+    if (editSource == null || editSelect == null) return;
+    Feature[] selected = editSelect.getFeatures().getArray();
+    for (Feature feature : selected) editSource.removeFeature(feature);
+    editSelect.getFeatures().clear();
+    updateEditCount();
+    DomGlobal.document.body.setAttribute("data-edit-selected", "0");
+    status("Deleted " + selected.length + " feature(s)");
+  }
+
+  private static void clearFeatures() {
+    if (editSource == null) return;
+    editSource.clear(false);
+    if (editSelect != null) editSelect.getFeatures().clear();
+    updateEditCount();
+    status("Cleared all features");
+  }
+
+  private static void updateEditSelection() {
+    if (editSelect == null) return;
+    int selected = editSelect.getFeatures().getLength();
+    DomGlobal.document.body.setAttribute("data-edit-selected", String.valueOf(selected));
+    if (selected > 0) status("Selected " + selected + " feature(s)");
+  }
+
+  private static void updateEditCount() {
+    int count = editSource == null ? 0 : editSource.getFeatures().length;
+    DomGlobal.document.body.setAttribute("data-edit-count", String.valueOf(count));
+    var element = DomGlobal.document.getElementById("edit-status");
+    if (element != null) element.textContent = count + (count == 1 ? " feature" : " features");
+  }
+
+  private static void editButtons() {
+    setPressed("edit-select", "select".equals(editMode));
+    setPressed("edit-modify", "modify".equals(editMode));
+    setPressed("draw-point", "Point".equals(editMode));
+    setPressed("draw-line", "LineString".equals(editMode));
+    setPressed("draw-polygon", "Polygon".equals(editMode));
+  }
+
+  private static void projectionButtons() {
+    setPressed("proj-3857", MERCATOR.equals(projectionCode));
+    setPressed("proj-4326", WGS84.equals(projectionCode));
+    setPressed("rotate", Math.abs(rotation) > 1e-9);
+    var element = DomGlobal.document.getElementById("projection-status");
+    if (element != null) {
+      element.textContent = projectionCode + " · " + Math.round(Math.toDegrees(rotation)) + "°";
+    }
+  }
+
+  private static void setPressed(String id, boolean pressed) {
+    var element = DomGlobal.document.getElementById(id);
+    if (element != null) element.setAttribute(ARIA_PRESSED, String.valueOf(pressed));
+  }
+
+  private static void toolVisibility() {
+    setHidden("projection-tools", scene != PROJECTION);
+    setHidden("edit-tools", scene != EDIT);
+  }
+
+  private static void setHidden(String id, boolean hidden) {
+    var element = DomGlobal.document.getElementById(id);
+    if (element == null) return;
+    if (hidden) element.setAttribute("hidden", "");
+    else element.removeAttribute("hidden");
+  }
+
   private static void addScaleLine(Map current) {
     ScaleLineOptions scaleOptions = OLFactory.createOptions();
     scaleOptions.setUnits("metric");
@@ -370,6 +675,12 @@ public final class OpenLayersDemo {
     }
     popup = null;
     popupElement = null;
+    editSource = null;
+    editSelect = null;
+    editModify = null;
+    editDraw = null;
+    editSnap = null;
+    editMode = "select";
     elemental2.dom.Element container = DomGlobal.document.getElementById("map");
     container.innerHTML = "";
     DomGlobal.document.body.removeAttribute("data-maplibre-layer");
@@ -377,6 +688,12 @@ public final class OpenLayersDemo {
     DomGlobal.document.body.removeAttribute("data-maplibre-zoom");
     DomGlobal.document.body.removeAttribute("data-maplibre-center");
     DomGlobal.document.body.removeAttribute("data-vector-features");
+    DomGlobal.document.body.removeAttribute("data-projection");
+    DomGlobal.document.body.removeAttribute("data-projection-features");
+    DomGlobal.document.body.removeAttribute("data-rotation");
+    DomGlobal.document.body.removeAttribute("data-edit-count");
+    DomGlobal.document.body.removeAttribute("data-edit-selected");
+    DomGlobal.document.body.removeAttribute("data-edit-mode");
   }
 
   private static void adjustZoom(double delta) {
@@ -389,7 +706,8 @@ public final class OpenLayersDemo {
 
   private static void recenter() {
     if (map == null) return;
-    map.getView().setCenter(Projection.fromLonLat(OLFactory.createCoordinate(-0.1276, 51.5072)));
+    View view = map.getView();
+    view.setCenter(centerFor(view.getProjection()));
     zoomLabel();
     status("Centered on London");
   }
@@ -411,6 +729,8 @@ public final class OpenLayersDemo {
     if (scene == RASTER) return "Ready · OpenLayers OSM";
     if (scene == STYLE) return "Applying ol-mapbox-style…";
     if (scene == RENDERER) return "Loading MapLibre renderer…";
+    if (scene == PROJECTION) return "Loading projection…";
+    if (scene == EDIT) return "Loading editable GeoJSON…";
     return "Loading vector GeoJSON…";
   }
 
