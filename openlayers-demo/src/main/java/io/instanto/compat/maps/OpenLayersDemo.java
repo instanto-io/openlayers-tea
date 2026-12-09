@@ -3,6 +3,8 @@ package io.instanto.compat.maps;
 import com.google.gwt.dom.client.DivElement;
 import com.google.gwt.dom.client.Document;
 import elemental2.dom.DomGlobal;
+import jsinterop.base.Js;
+import jsinterop.base.JsPropertyMap;
 import ol.Coordinate;
 import ol.Feature;
 import ol.Map;
@@ -38,6 +40,9 @@ import ol.maplibre.MapLibreMap;
 import ol.maplibre.MapLibreMapOptions;
 import ol.proj.Projection;
 import ol.source.Osm;
+import ol.source.TileWms;
+import ol.source.TileWmsOptions;
+import ol.source.TileWmsParams;
 import ol.source.VectorOptions;
 import ol.style.Circle;
 import ol.style.CircleOptions;
@@ -328,6 +333,16 @@ public final class OpenLayersDemo {
   }
 
   private static void addProjectionScene(Map current, Projection projection) {
+    TileWmsParams params = new TileWmsParams();
+    params.setLayers("OSM-WMS");
+    params.setVersion("1.3.0");
+    Js.<JsPropertyMap<String>>cast(params).set("FORMAT", "image/png");
+    TileWmsOptions wmsOptions = OLFactory.createOptions();
+    wmsOptions.setUrl("https://ows.terrestris.de/osm/service");
+    wmsOptions.setParams(params);
+    wmsOptions.setProjection(projection);
+    current.addLayer(new Tile(OLFactory.createLayerOptionsWithSource(new TileWms(wmsOptions))));
+
     GeoJsonOptions geoJsonOptions = OLFactory.createOptions();
     geoJsonOptions.setFeatureProjection(projection);
     VectorOptions sourceOptions = OLFactory.createOptions();

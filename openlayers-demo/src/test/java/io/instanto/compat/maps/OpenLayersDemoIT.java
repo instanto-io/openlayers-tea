@@ -73,6 +73,8 @@ public class OpenLayersDemoIT {
       List<String> errors = new ArrayList<>();
       java.util.concurrent.atomic.AtomicInteger tiles =
           new java.util.concurrent.atomic.AtomicInteger();
+      java.util.concurrent.atomic.AtomicInteger wms =
+          new java.util.concurrent.atomic.AtomicInteger();
       page.onPageError(
           error -> {
             errors.add(error);
@@ -90,6 +92,13 @@ public class OpenLayersDemoIT {
                     .setHeaders(
                         Map.of("Access-Control-Allow-Origin", "*", "Cache-Control", "no-store"))
                     .setBodyBytes(tile));
+          });
+      page.route(
+          "https://ows.terrestris.de/**",
+          route -> {
+            wms.incrementAndGet();
+            route.fulfill(
+                new Route.FulfillOptions().setContentType("image/png").setBodyBytes(tile));
           });
       page.addInitScript("window.addEventListener('error', e => window.__testError=e.message)");
       page.navigate("http://127.0.0.1:" + server.getAddress().getPort() + "/?verify-api");
@@ -202,6 +211,8 @@ public class OpenLayersDemoIT {
       assertTrue(page.locator(".ol-zoomslider").count() > 0);
       assertTrue(page.locator(".ol-overviewmap").count() > 0);
       page.waitForFunction("document.querySelectorAll('.ol-layer canvas').length > 0");
+      page.waitForTimeout(1000);
+      assertTrue("Expected WMS requests", wms.get() > 0);
       page.screenshot(
           new Page.ScreenshotOptions()
               .setPath(Path.of("target/openlayers-projection.png"))
