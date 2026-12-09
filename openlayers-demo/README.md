@@ -1,6 +1,6 @@
 # OpenLayers showcase
 
-The showcase is a TeaVM-compiled page with six scenes:
+The showcase is a TeaVM-compiled page with eight scenes:
 
 1. a raster OpenLayers map using `ol.Map`, `ol.View` and `ol.source.OSM`;
 2. a MapLibre-style scene built from the local `styles/osm-raster.json`
@@ -12,7 +12,11 @@ The showcase is a TeaVM-compiled page with six scenes:
 5. a projection switcher that renders the same features in Web Mercator or
    WGS84, with view rotation, a zoom slider and an overview map;
 6. an editable GeoJSON scene with select, modify, snap, draw and delete
-   interactions.
+   interactions;
+7. a KML scene that fetches a local document and parses it with
+   `ol.format.Kml` and a feature projection;
+8. an annotations scene with a world marker, a world-anchored DOM overlay,
+   click-to-place points, programmatic anchor movement and a screen-fixed HUD.
 
 All scenes come from Java. The page also demonstrates map events, zoom and
 recenter controls, scene destruction/recreation, loader sharing and packaged
@@ -52,14 +56,18 @@ Chromium through Playwright, and:
   the zoom slider and the overview map;
 - switches to the edit scene, draws a point, selects it, deletes it and checks
   the feature count;
+- switches to the KML scene, checks the parsed placemark count and rendering;
+- switches to the annotations scene, checks the world overlay and screen HUD,
+  places a marker and moves the world anchor;
 - switches back to the raster scene and checks that listeners do not leak;
 - validates the legal page links.
 
-The tile endpoint is intercepted with a generated PNG, so the contract is
-deterministic and does not depend on the public tile service. Screenshots are
+The OSM and WMS endpoints are intercepted with a generated PNG, so the contract
+is deterministic and does not depend on public map services. Screenshots are
 written to `target/openlayers-raster.png`, `target/openlayers-mapbox-style.png`,
 `target/openlayers-maplibre-layer.png`, `target/openlayers-vector.png`,
-`target/openlayers-projection.png` and `target/openlayers-edit.png`.
+`target/openlayers-projection.png`, `target/openlayers-edit.png`,
+`target/openlayers-kml.png` and `target/openlayers-annotations.png`.
 
 To run only the browser contract after a build:
 

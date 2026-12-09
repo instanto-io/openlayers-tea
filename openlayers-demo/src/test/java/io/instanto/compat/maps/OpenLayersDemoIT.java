@@ -259,6 +259,39 @@ public class OpenLayersDemoIT {
       page.locator("#edit-delete").click();
       page.waitForFunction("Number(document.body.dataset.editCount) < 5");
 
+      page.locator("#scene-kml").click();
+      page.waitForFunction(
+          "document.querySelector('#status').textContent.startsWith('Ready · KML')",
+          null,
+          new Page.WaitForFunctionOptions().setTimeout(30_000));
+      assertEquals("4", page.locator("body").getAttribute("data-kml-features"));
+      assertTrue(page.locator(".ol-layer").count() > 0);
+      page.waitForFunction("document.querySelectorAll('.ol-layer canvas').length > 0");
+      page.waitForTimeout(1000);
+      page.screenshot(
+          new Page.ScreenshotOptions()
+              .setPath(Path.of("target/openlayers-kml.png"))
+              .setFullPage(true));
+
+      page.locator("#scene-annotations").click();
+      page.waitForFunction(
+          "document.querySelector('#status').textContent === 'Ready · annotations'");
+      page.waitForFunction("document.querySelectorAll('.ol-layer canvas').length > 0");
+      page.waitForTimeout(500);
+      assertEquals("1", page.locator("body").getAttribute("data-annotation-count"));
+      assertTrue(page.locator("#annotation-tools").isVisible());
+      assertTrue(page.locator("#world-anchor").isVisible());
+      assertTrue(page.locator(".screen-hud").isVisible());
+      page.locator("#map").click();
+      page.waitForFunction("document.body.dataset.annotationCount === '2'");
+      assertTrue(page.locator(".screen-hud").textContent().contains("pixel"));
+      page.locator("#move-anchor").click();
+      page.waitForFunction("document.body.dataset.anchorStep === '1'");
+      page.screenshot(
+          new Page.ScreenshotOptions()
+              .setPath(Path.of("target/openlayers-annotations.png"))
+              .setFullPage(true));
+
       page.locator("#scene-raster").click();
       page.waitForFunction(
           "document.querySelector('#status').textContent.includes('OpenLayers OSM')");
@@ -323,6 +356,8 @@ public class OpenLayersDemoIT {
         return "text/javascript; charset=utf-8";
       case "json":
         return "application/json; charset=utf-8";
+      case "kml":
+        return "application/vnd.google-earth.kml+xml";
       case "svg":
         return "image/svg+xml";
       case "png":

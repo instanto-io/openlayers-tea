@@ -3,6 +3,7 @@ package io.instanto.compat.maps;
 import com.google.gwt.dom.client.DivElement;
 import com.google.gwt.dom.client.Document;
 import elemental2.dom.DomGlobal;
+import elemental2.dom.HTMLDivElement;
 import jsinterop.base.Js;
 import jsinterop.base.JsPropertyMap;
 import ol.Coordinate;
@@ -21,7 +22,10 @@ import ol.control.ScaleLineOptions;
 import ol.control.ZoomSlider;
 import ol.event.EventListener;
 import ol.format.GeoJson;
+import ol.format.GeoJsonFeatureOptions;
 import ol.format.GeoJsonOptions;
+import ol.format.Kml;
+import ol.format.KmlOptions;
 import ol.interaction.Draw;
 import ol.interaction.DrawOptions;
 import ol.interaction.Modify;
@@ -53,6 +57,7 @@ import ol.style.StrokeOptions;
 import ol.style.Style;
 import ol.style.StyleOptions;
 import ol.utils.OpenLayersResources;
+import org.teavm.jso.dom.xml.DOMParser;
 
 /** An OpenLayers map built entirely through the adapted Java API. */
 public final class OpenLayersDemo {
@@ -60,6 +65,7 @@ public final class OpenLayersDemo {
   private static final String ARIA_PRESSED = "aria-pressed";
   private static final String STYLE_URL = "styles/osm-raster.json";
   private static final String VECTOR_URL = "data/london.geojson";
+  private static final String KML_URL = "data/london.kml";
   private static final String MERCATOR = "EPSG:3857";
   private static final String WGS84 = "EPSG:4326";
   private static final String[] SCENES = {
@@ -68,7 +74,9 @@ public final class OpenLayersDemo {
     "scene-renderer",
     "scene-vector",
     "scene-projection",
-    "scene-edit"
+    "scene-edit",
+    "scene-kml",
+    "scene-annotations"
   };
   private static final String[] TITLES = {
     "Raster map",
@@ -76,7 +84,9 @@ public final class OpenLayersDemo {
     "MapLibre renderer",
     "Vector & GeoJSON",
     "Projection switcher",
-    "Draw & edit"
+    "Draw & edit",
+    "KML layer",
+    "World & screen"
   };
   private static final String[] DESCRIPTIONS = {
     "ol.Map, ol.View and an OpenStreetMap tile layer from Java.",
@@ -84,7 +94,9 @@ public final class OpenLayersDemo {
     "@geoblocks/ol-maplibre-layer renders a MapLibre style inside an OpenLayers layer.",
     "A GeoJSON source, feature style and click popup built from Java.",
     "The same features in Web Mercator or WGS84, with rotation and advanced controls.",
-    "Select, modify, draw and delete features in a GeoJSON source."
+    "Select, modify, draw and delete features in a GeoJSON source.",
+    "Fetch KML, parse it with ol.format.Kml and reproject its features in Java.",
+    "World markers and DOM overlays beside a screen-fixed HUD and pixel conversion."
   };
 
   private static final int RASTER = 0;
@@ -93,6 +105,8 @@ public final class OpenLayersDemo {
   private static final int VECTOR = 3;
   private static final int PROJECTION = 4;
   private static final int EDIT = 5;
+  private static final int KML = 6;
+  private static final int ANNOTATIONS = 7;
 
   private static Map map;
   private static int scene;
@@ -110,6 +124,12 @@ public final class OpenLayersDemo {
   private static Draw editDraw;
   private static Snap editSnap;
   private static String editMode = "select";
+  private static ol.source.Vector annotationSource;
+  private static Feature anchorFeature;
+  private static Overlay worldAnchor;
+  private static DivElement worldAnchorElement;
+  private static HTMLDivElement screenHud;
+  private static int anchorStep;
   private static int clicks;
 
   public static void main(String[] args) {
@@ -190,6 +210,9 @@ public final class OpenLayersDemo {
     DomGlobal.document
         .getElementById("edit-clear")
         .addEventListener(CLICK_EVENT, event -> clearFeatures());
+    DomGlobal.document
+        .getElementById("move-anchor")
+        .addEventListener(CLICK_EVENT, event -> moveAnnotationAnchor());
   }
 
   private static void showScene() {
@@ -257,8 +280,12 @@ public final class OpenLayersDemo {
       addVectorGeoJson(current);
     } else if (scene == PROJECTION) {
       addProjectionScene(current, projection);
-    } else {
+    } else if (scene == EDIT) {
       addEditScene(current);
+    } else if (scene == KML) {
+      addKmlScene(current);
+    } else {
+      addAnnotationsScene(current);
     }
     bindMapEvents(current);
     addScaleLine(current);
@@ -439,6 +466,112 @@ public final class OpenLayersDemo {
     setEditMode("select");
   }
 
+  private static void addKmlScene(Map current) {
+    current.addLayer(new Tile(OLFactory.createLayerOptionsWithSource(new Osm())));
+
+    ol.source.Vector source = new ol.source.Vector();
+    VectorLayerOptions layerOptions = OLFactory.createOptions();
+    layerOptions.setSource(source);
+    layerOptions.setStyle(vectorStyle());
+    current.addLayer(new ol.layer.Vector(layerOptions));
+
+    KmlOptions kmlOptions = OLFactory.createOptions();
+    kmlOptions.setExtractStyles(false);
+    Kml kml = new Kml(kmlOptions);
+    GeoJsonFeatureOptions readOptions = OLFactory.createOptions();
+    readOptions.setFeatureProjection(Projection.get(MERCATOR));
+
+    DomGlobal.fetch(KML_URL)
+        .then(response -> response.text())
+        .then(
+            text -> {
+              if (map != current) return null;
+              var document = DOMParser.create().parseFromString(text, "text/xml");
+              Feature[] features = kml.readFeatures(document, readOptions);
+              for (Feature feature : features) source.addFeature(feature);
+              DomGlobal.document.body.setAttribute(
+                  "data-kml-features", String.valueOf(features.length));
+              status("Ready · KML (" + features.length + " features)");
+              return null;
+            })
+        .catch_(
+            error -> {
+              if (map == current) loadFailed("Could not load " + KML_URL);
+              return null;
+            });
+  }
+
+  private static void addAnnotationsScene(Map current) {
+    current.addLayer(new Tile(OLFactory.createLayerOptionsWithSource(new Osm())));
+
+    annotationSource = new ol.source.Vector();
+    VectorLayerOptions layerOptions = OLFactory.createOptions();
+    layerOptions.setSource(annotationSource);
+    layerOptions.setStyle(vectorStyle());
+    current.addLayer(new ol.layer.Vector(layerOptions));
+
+    Coordinate london = Projection.fromLonLat(OLFactory.createCoordinate(-0.1276, 51.5072));
+    anchorFeature = new Feature(new ol.geom.Point(london));
+    anchorFeature.set("name", "World anchor");
+    annotationSource.addFeature(anchorFeature);
+
+    worldAnchorElement = Document.get().createDivElement();
+    worldAnchorElement.setId("world-anchor");
+    worldAnchorElement.setClassName("feature-popup");
+    worldAnchorElement.setInnerHTML(
+        "<strong>World overlay</strong><span>anchored at Charing Cross</span>");
+    OverlayOptions anchorOptions = OLFactory.createOptions();
+    anchorOptions.setElement(worldAnchorElement);
+    anchorOptions.setPosition(london);
+    anchorOptions.setPositioning("top-center");
+    anchorOptions.setOffset(OLFactory.createPixel(0, -18));
+    anchorOptions.setStopEvent(false);
+    worldAnchor = new Overlay(anchorOptions);
+    current.addOverlay(worldAnchor);
+
+    screenHud = (HTMLDivElement) DomGlobal.document.createElement("div");
+    screenHud.setAttribute("class", "screen-hud");
+    screenHud.textContent = "Screen HUD · fixed to the map container";
+    DomGlobal.document.getElementById("map").appendChild(screenHud);
+
+    DomGlobal.document.body.setAttribute("data-annotation-count", "1");
+    DomGlobal.document.body.setAttribute("data-anchor-step", String.valueOf(anchorStep));
+    status("Ready · annotations");
+  }
+
+  private static void placeAnnotation(ol.MapBrowserEvent event) {
+    if (annotationSource == null) return;
+    Coordinate position = event.getCoordinate();
+    annotationSource.addFeature(new Feature(new ol.geom.Point(position)));
+    var pixel = event.getPixel();
+    if (screenHud != null) {
+      screenHud.textContent =
+          "Screen HUD · world "
+              + round(position.getX())
+              + ", "
+              + round(position.getY())
+              + " · pixel "
+              + pixel.getX()
+              + ", "
+              + pixel.getY();
+    }
+    DomGlobal.document.body.setAttribute(
+        "data-annotation-count", String.valueOf(annotationSource.getFeatures().length));
+    status("Placed a world marker");
+  }
+
+  private static void moveAnnotationAnchor() {
+    if (map == null || anchorFeature == null || worldAnchor == null) return;
+    anchorStep++;
+    Coordinate position =
+        Projection.fromLonLat(
+            OLFactory.createCoordinate(-0.1276, 51.5072 + (anchorStep % 3) * 0.002));
+    anchorFeature.setGeometry(new ol.geom.Point(position));
+    worldAnchor.setPosition(position);
+    DomGlobal.document.body.setAttribute("data-anchor-step", String.valueOf(anchorStep));
+    status("Moved the world anchor");
+  }
+
   private static void addVectorGeoJson(Map current) {
     current.addLayer(new Tile(OLFactory.createLayerOptionsWithSource(new Osm())));
 
@@ -527,6 +660,7 @@ public final class OpenLayersDemo {
               if (scene == EDIT) {
                 DomGlobal.setTimeout(ignored -> updateEditSelection(), 0);
               }
+              if (scene == ANNOTATIONS) placeAnnotation(event);
             });
     current.on("moveend", (EventListener<ol.events.Event>) event -> zoomLabel());
   }
@@ -667,6 +801,7 @@ public final class OpenLayersDemo {
   private static void toolVisibility() {
     setHidden("projection-tools", scene != PROJECTION);
     setHidden("edit-tools", scene != EDIT);
+    setHidden("annotation-tools", scene != ANNOTATIONS);
   }
 
   private static void setHidden(String id, boolean hidden) {
@@ -696,6 +831,11 @@ public final class OpenLayersDemo {
     editDraw = null;
     editSnap = null;
     editMode = "select";
+    annotationSource = null;
+    anchorFeature = null;
+    worldAnchor = null;
+    worldAnchorElement = null;
+    screenHud = null;
     elemental2.dom.Element container = DomGlobal.document.getElementById("map");
     container.innerHTML = "";
     DomGlobal.document.body.removeAttribute("data-maplibre-layer");
@@ -709,6 +849,9 @@ public final class OpenLayersDemo {
     DomGlobal.document.body.removeAttribute("data-edit-count");
     DomGlobal.document.body.removeAttribute("data-edit-selected");
     DomGlobal.document.body.removeAttribute("data-edit-mode");
+    DomGlobal.document.body.removeAttribute("data-kml-features");
+    DomGlobal.document.body.removeAttribute("data-annotation-count");
+    DomGlobal.document.body.removeAttribute("data-anchor-step");
   }
 
   private static void adjustZoom(double delta) {
@@ -746,6 +889,8 @@ public final class OpenLayersDemo {
     if (scene == RENDERER) return "Loading MapLibre renderer…";
     if (scene == PROJECTION) return "Loading projection…";
     if (scene == EDIT) return "Loading editable GeoJSON…";
+    if (scene == KML) return "Loading KML…";
+    if (scene == ANNOTATIONS) return "Ready · annotations";
     return "Loading vector GeoJSON…";
   }
 

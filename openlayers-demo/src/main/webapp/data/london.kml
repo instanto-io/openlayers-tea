@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>openlayers-tea London</name>
+    <description>Local KML fixture loaded through ol.format.Kml from Java.</description>
+    <Placemark>
+      <name>Charing Cross</name>
+      <description>The KML scene is centered on this placemark.</description>
+      <Point>
+        <coordinates>-0.1276,51.5072,0</coordinates>
+      </Point>
+    </Placemark>
+    <Placemark>
+      <name>London Eye</name>
+      <description>A point placemark parsed from KML.</description>
+      <Point>
+        <coordinates>-0.1196,51.5033,0</coordinates>
+      </Point>
+    </Placemark>
+    <Placemark>
+      <name>British Museum</name>
+      <description>Another KML placemark read in Java.</description>
+      <Point>
+        <coordinates>-0.127,51.5194,0</coordinates>
+      </Point>
+    </Placemark>
+    <Placemark>
+      <name>City of Westminster</name>
+      <description>A KML polygon rendered with the shared vector style.</description>
+      <Polygon>
+        <outerBoundaryIs>
+          <LinearRing>
+            <coordinates>
+              -0.151,51.5,0
+              -0.111,51.5,0
+              -0.111,51.517,0
+              -0.151,51.517,0
+              -0.151,51.5,0
+            </coordinates>
+          </LinearRing>
+        </outerBoundaryIs>
+      </Polygon>
+    </Placemark>
+  </Document>
+</kml>

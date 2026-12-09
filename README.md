@@ -56,12 +56,14 @@ OpenStreetMap tiles; JavaScript and CSS are served locally from the packaged
 WebJars. The Maven `verify` phase also runs the Chromium contract and writes
 screenshots to `openlayers-demo/target/`.
 
-The showcase has six scenes: raster OSM; the same local Mapbox/MapLibre style
+The showcase has eight scenes: raster OSM; the same local Mapbox/MapLibre style
 rendered through `olms.apply()` and through a MapLibre GL layer; a GeoJSON
 vector scene with a click popup; a projection switcher between Web Mercator and
-WGS84 with rotation, a zoom slider and an overview map; and an editable GeoJSON
-scene with select, modify, snap, draw and delete interactions. It also
-exercises map events, scene switching and loader concurrency.
+WGS84 with rotation, a WMS base layer, a zoom slider and an overview map; an
+editable GeoJSON scene with select, modify, snap, draw and delete interactions;
+a KML scene parsed with `ol.format.Kml`; and an annotations scene contrasting
+world markers and DOM overlays with a screen-fixed HUD and pixel conversion. It
+also exercises map events, scene switching and loader concurrency.
 
 ## Load the runtime
 
