@@ -292,6 +292,24 @@ public class OpenLayersDemoIT {
               .setPath(Path.of("target/openlayers-annotations.png"))
               .setFullPage(true));
 
+      page.locator("#scene-clustering").click();
+      page.waitForFunction(
+          "document.querySelector('#status').textContent.startsWith('Ready · clustering')",
+          null,
+          new Page.WaitForFunctionOptions().setTimeout(30_000));
+      assertEquals("60", page.locator("body").getAttribute("data-cluster-points"));
+      page.waitForFunction("Number(document.body.dataset.clusterCount) > 0");
+      assertTrue(Integer.parseInt(page.locator("body").getAttribute("data-cluster-count")) < 60);
+      assertTrue(page.locator("#cluster-tools").isVisible());
+      page.waitForTimeout(500);
+      page.screenshot(
+          new Page.ScreenshotOptions()
+              .setPath(Path.of("target/openlayers-clustering.png"))
+              .setFullPage(true));
+      page.locator("#expand-cluster").click();
+      page.waitForFunction("Number(document.body.dataset.clusterZoom) > 12");
+      assertTrue(Integer.parseInt(page.locator("body").getAttribute("data-cluster-expanded")) > 0);
+
       page.locator("#scene-raster").click();
       page.waitForFunction(
           "document.querySelector('#status').textContent.includes('OpenLayers OSM')");

@@ -1,6 +1,6 @@
 # OpenLayers showcase
 
-The showcase is a TeaVM-compiled page with eight scenes:
+The showcase is a TeaVM-compiled page with nine scenes:
 
 1. a raster OpenLayers map using `ol.Map`, `ol.View` and `ol.source.OSM`;
 2. a MapLibre-style scene built from the local `styles/osm-raster.json`
@@ -16,7 +16,9 @@ The showcase is a TeaVM-compiled page with eight scenes:
 7. a KML scene that fetches a local document and parses it with
    `ol.format.Kml` and a feature projection;
 8. an annotations scene with a world marker, a world-anchored DOM overlay,
-   click-to-place points, programmatic anchor movement and a screen-fixed HUD.
+   click-to-place points, programmatic anchor movement and a screen-fixed HUD;
+9. a clustering scene with generated points, count labels and programmatic
+   cluster expansion.
 
 All scenes come from Java. The page also demonstrates map events, zoom and
 recenter controls, scene destruction/recreation, loader sharing and packaged
@@ -59,6 +61,8 @@ Chromium through Playwright, and:
 - switches to the KML scene, checks the parsed placemark count and rendering;
 - switches to the annotations scene, checks the world overlay and screen HUD,
   places a marker and moves the world anchor;
+- switches to the clustering scene, checks the cluster count and count labels,
+  then expands a cluster programmatically;
 - switches back to the raster scene and checks that listeners do not leak;
 - validates the legal page links.
 
@@ -67,7 +71,8 @@ is deterministic and does not depend on public map services. Screenshots are
 written to `target/openlayers-raster.png`, `target/openlayers-mapbox-style.png`,
 `target/openlayers-maplibre-layer.png`, `target/openlayers-vector.png`,
 `target/openlayers-projection.png`, `target/openlayers-edit.png`,
-`target/openlayers-kml.png` and `target/openlayers-annotations.png`.
+`target/openlayers-kml.png`, `target/openlayers-annotations.png` and
+`target/openlayers-clustering.png`.
 
 To run only the browser contract after a build:
 

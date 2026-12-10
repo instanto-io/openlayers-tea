@@ -5,6 +5,7 @@ import com.google.gwt.dom.client.Document;
 import elemental2.dom.DomGlobal;
 import elemental2.dom.HTMLDivElement;
 import jsinterop.base.Js;
+import jsinterop.base.JsArrayLike;
 import jsinterop.base.JsPropertyMap;
 import ol.Coordinate;
 import ol.Feature;
@@ -43,6 +44,7 @@ import ol.maplibre.MapLibreLngLat;
 import ol.maplibre.MapLibreMap;
 import ol.maplibre.MapLibreMapOptions;
 import ol.proj.Projection;
+import ol.source.ClusterOptions;
 import ol.source.Osm;
 import ol.source.TileWms;
 import ol.source.TileWmsOptions;
@@ -55,7 +57,10 @@ import ol.style.FillOptions;
 import ol.style.Stroke;
 import ol.style.StrokeOptions;
 import ol.style.Style;
+import ol.style.StyleFunction;
 import ol.style.StyleOptions;
+import ol.style.Text;
+import ol.style.TextOptions;
 import ol.utils.OpenLayersResources;
 import org.teavm.jso.dom.xml.DOMParser;
 
@@ -76,7 +81,8 @@ public final class OpenLayersDemo {
     "scene-projection",
     "scene-edit",
     "scene-kml",
-    "scene-annotations"
+    "scene-annotations",
+    "scene-clustering"
   };
   private static final String[] TITLES = {
     "Raster map",
@@ -86,7 +92,8 @@ public final class OpenLayersDemo {
     "Projection switcher",
     "Draw & edit",
     "KML layer",
-    "World & screen"
+    "World & screen",
+    "Clustering"
   };
   private static final String[] DESCRIPTIONS = {
     "ol.Map, ol.View and an OpenStreetMap tile layer from Java.",
@@ -96,7 +103,8 @@ public final class OpenLayersDemo {
     "The same features in Web Mercator or WGS84, with rotation and advanced controls.",
     "Select, modify, draw and delete features in a GeoJSON source.",
     "Fetch KML, parse it with ol.format.Kml and reproject its features in Java.",
-    "World markers and DOM overlays beside a screen-fixed HUD and pixel conversion."
+    "World markers and DOM overlays beside a screen-fixed HUD and pixel conversion.",
+    "Cluster many points with count labels and expand them programmatically."
   };
 
   private static final int RASTER = 0;
@@ -107,6 +115,7 @@ public final class OpenLayersDemo {
   private static final int EDIT = 5;
   private static final int KML = 6;
   private static final int ANNOTATIONS = 7;
+  private static final int CLUSTERING = 8;
 
   private static Map map;
   private static int scene;
@@ -129,6 +138,7 @@ public final class OpenLayersDemo {
   private static Overlay worldAnchor;
   private static DivElement worldAnchorElement;
   private static HTMLDivElement screenHud;
+  private static ol.source.Cluster clusterSource;
   private static int anchorStep;
   private static int clicks;
 
@@ -213,6 +223,9 @@ public final class OpenLayersDemo {
     DomGlobal.document
         .getElementById("move-anchor")
         .addEventListener(CLICK_EVENT, event -> moveAnnotationAnchor());
+    DomGlobal.document
+        .getElementById("expand-cluster")
+        .addEventListener(CLICK_EVENT, event -> expandFirstCluster());
   }
 
   private static void showScene() {
@@ -284,8 +297,10 @@ public final class OpenLayersDemo {
       addEditScene(current);
     } else if (scene == KML) {
       addKmlScene(current);
-    } else {
+    } else if (scene == ANNOTATIONS) {
       addAnnotationsScene(current);
+    } else {
+      addClusteringScene(current);
     }
     bindMapEvents(current);
     addScaleLine(current);
@@ -572,6 +587,96 @@ public final class OpenLayersDemo {
     status("Moved the world anchor");
   }
 
+  private static void addClusteringScene(Map current) {
+    current.addLayer(new Tile(OLFactory.createLayerOptionsWithSource(new Osm())));
+
+    ol.source.Vector points = new ol.source.Vector();
+    for (int i = 0; i < 60; i++) {
+      double lon = -0.18 + (i % 10) * 0.012;
+      double lat = 51.48 + (i / 10) * 0.008;
+      points.addFeature(
+          new Feature(
+              new ol.geom.Point(Projection.fromLonLat(OLFactory.createCoordinate(lon, lat)))));
+    }
+
+    ClusterOptions clusterOptions = OLFactory.createOptions();
+    clusterOptions.setDistance(45);
+    clusterOptions.setSource(points);
+    clusterSource = new ol.source.Cluster(clusterOptions);
+
+    VectorLayerOptions layerOptions = OLFactory.createOptions();
+    layerOptions.setSource(clusterSource);
+    layerOptions.setStyle(clusterStyle());
+    current.addLayer(new ol.layer.Vector(layerOptions));
+
+    DomGlobal.document.body.setAttribute("data-cluster-points", "60");
+    DomGlobal.document.body.setAttribute(
+        "data-cluster-count", String.valueOf(clusterSource.getFeatures().length));
+    DomGlobal.setTimeout(
+        ignored -> {
+          if (map != current) return;
+          int clusters = clusterSource.getFeatures().length;
+          DomGlobal.document.body.setAttribute("data-cluster-count", String.valueOf(clusters));
+          status("Ready · clustering (" + clusters + " clusters)");
+        },
+        0);
+  }
+
+  private static StyleFunction clusterStyle() {
+    return (feature, resolution) -> {
+      int size = clusterSize(feature);
+      FillOptions fillOptions = OLFactory.createOptions();
+      fillOptions.setColor(new ol.color.Color(36, 120, 90, size > 1 ? 0.82 : 0.65));
+      Fill fill = OLFactory.createFill(fillOptions);
+
+      StrokeOptions strokeOptions = OLFactory.createOptions();
+      strokeOptions.setColor(new ol.color.Color(255, 255, 255, 1));
+      strokeOptions.setWidth(2);
+      Stroke stroke = OLFactory.createStroke(strokeOptions);
+
+      CircleOptions circleOptions = OLFactory.createOptions();
+      circleOptions.setRadius(size > 1 ? 10 + Math.min(size, 20) * 0.55 : 6);
+      circleOptions.setFill(fill);
+      circleOptions.setStroke(stroke);
+
+      StyleOptions styleOptions = OLFactory.createOptions();
+      styleOptions.setImage(OLFactory.createCircleStyle(circleOptions));
+      if (size > 1) {
+        TextOptions textOptions = OLFactory.createOptions();
+        textOptions.setText(String.valueOf(size));
+        textOptions.setFont("bold 12px sans-serif");
+        textOptions.setTextAlign("center");
+        textOptions.setTextBaseline("middle");
+        FillOptions textFillOptions = OLFactory.createOptions();
+        textFillOptions.setColor(new ol.color.Color(255, 255, 255, 1));
+        textOptions.setFill(OLFactory.createFill(textFillOptions));
+        styleOptions.setText(new Text(textOptions));
+      }
+      return new Style[] {OLFactory.createStyle(styleOptions)};
+    };
+  }
+
+  private static int clusterSize(Feature feature) {
+    JsArrayLike<Object> members = Js.cast(feature.get("features"));
+    return members == null ? 1 : members.getLength();
+  }
+
+  private static void expandFirstCluster() {
+    if (map == null || clusterSource == null) return;
+    Feature[] clusters = clusterSource.getFeatures();
+    if (clusters.length == 0) return;
+    Feature cluster = clusters[0];
+    ol.geom.Point point = Js.cast(cluster.getGeometry());
+    if (point == null) return;
+    map.getView().setCenter(point.getCoordinates());
+    map.getView().setZoom(map.getView().getZoom() + 1);
+    DomGlobal.document.body.setAttribute(
+        "data-cluster-zoom", String.valueOf(map.getView().getZoom()));
+    DomGlobal.document.body.setAttribute(
+        "data-cluster-expanded", String.valueOf(clusterSize(cluster)));
+    status("Expanded a cluster of " + clusterSize(cluster));
+  }
+
   private static void addVectorGeoJson(Map current) {
     current.addLayer(new Tile(OLFactory.createLayerOptionsWithSource(new Osm())));
 
@@ -802,6 +907,7 @@ public final class OpenLayersDemo {
     setHidden("projection-tools", scene != PROJECTION);
     setHidden("edit-tools", scene != EDIT);
     setHidden("annotation-tools", scene != ANNOTATIONS);
+    setHidden("cluster-tools", scene != CLUSTERING);
   }
 
   private static void setHidden(String id, boolean hidden) {
@@ -836,6 +942,7 @@ public final class OpenLayersDemo {
     worldAnchor = null;
     worldAnchorElement = null;
     screenHud = null;
+    clusterSource = null;
     elemental2.dom.Element container = DomGlobal.document.getElementById("map");
     container.innerHTML = "";
     DomGlobal.document.body.removeAttribute("data-maplibre-layer");
@@ -852,6 +959,10 @@ public final class OpenLayersDemo {
     DomGlobal.document.body.removeAttribute("data-kml-features");
     DomGlobal.document.body.removeAttribute("data-annotation-count");
     DomGlobal.document.body.removeAttribute("data-anchor-step");
+    DomGlobal.document.body.removeAttribute("data-cluster-points");
+    DomGlobal.document.body.removeAttribute("data-cluster-count");
+    DomGlobal.document.body.removeAttribute("data-cluster-zoom");
+    DomGlobal.document.body.removeAttribute("data-cluster-expanded");
   }
 
   private static void adjustZoom(double delta) {
@@ -891,6 +1002,7 @@ public final class OpenLayersDemo {
     if (scene == EDIT) return "Loading editable GeoJSON…";
     if (scene == KML) return "Loading KML…";
     if (scene == ANNOTATIONS) return "Ready · annotations";
+    if (scene == CLUSTERING) return "Loading clusters…";
     return "Loading vector GeoJSON…";
   }
 
