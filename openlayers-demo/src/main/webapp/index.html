@@ -9,7 +9,7 @@
 <body>
 <header class="topbar"><a class="brand" href="./"><span class="brand-icon" aria-hidden="true">↗</span> openlayers-tea<span class="brand-label">/ showcase</span></a><a href="https://github.com/instanto-io/openlayers-tea">View source <span aria-hidden="true">↗</span></a></header>
 <main>
-<section class="intro"><div><p class="eyebrow">JAVA MEETS THE MAP</p><h1>One map.<br>Nine scenes.</h1><p class="lede">OpenLayers views and layers, driven by the adapted Java API and compiled with TeaVM. Explore raster and styled maps, a MapLibre renderer, GeoJSON, projection switching, feature editing, KML, world-versus-screen annotations and clustering.</p></div><div class="intro-note"><span class="live-dot"></span> Interactive examples<span>OpenLayers 10.8 · ol-mapbox-style 13.4</span><span>MapLibre GL 5.16 · ol-maplibre-layer 2.0</span></div></section>
+<section class="intro"><div><p class="eyebrow">JAVA MEETS THE MAP</p><h1>One map.<br>Ten scenes.</h1><p class="lede">OpenLayers views and layers, driven by the adapted Java API and compiled with TeaVM. Explore raster and styled maps, a MapLibre renderer, vector tiles, GeoJSON, projection switching, feature editing, KML, world-versus-screen annotations and clustering.</p></div><div class="intro-note"><span class="live-dot"></span> Interactive examples<span>OpenLayers 10.8 · ol-mapbox-style 13.4</span><span>MapLibre GL 5.16 · ol-maplibre-layer 2.0</span></div></section>
 <div class="workspace">
 <aside class="sidebar"><p class="eyebrow">EXPLORE THE API</p><nav aria-label="Map examples">
 <button id="scene-raster" class="scene" aria-pressed="true"><span class="scene-number">01</span><span><strong>Raster map</strong><small>ol.Map, ol.View, OSM tiles</small></span><span aria-hidden="true">↗</span></button>
@@ -21,7 +21,8 @@
 <button id="scene-kml" class="scene" aria-pressed="false"><span class="scene-number">07</span><span><strong>KML layer</strong><small>fetch · parse · reproject</small></span><span aria-hidden="true">↗</span></button>
 <button id="scene-annotations" class="scene" aria-pressed="false"><span class="scene-number">08</span><span><strong>World &amp; screen</strong><small>marker · overlay · HUD</small></span><span aria-hidden="true">↗</span></button>
 <button id="scene-clustering" class="scene" aria-pressed="false"><span class="scene-number">09</span><span><strong>Clustering</strong><small>points · counts · expand</small></span><span aria-hidden="true">↗</span></button>
-</nav><div class="field-note"><span class="eyebrow">FIELD NOTES</span><p id="scene-details">Scenes 02 and 03 consume the same local style document through two different renderers. Scene 05 reprojects the same features and rotates the view. Scene 06 adds select, modify, snap and draw interactions. Scene 07 fetches KML and parses it with ol.format.Kml. Scene 08 contrasts world-anchored markers and overlays with a screen-fixed HUD. Scene 09 clusters generated points and labels each cluster.</p></div></aside>
+<button id="scene-vector-tiles" class="scene" aria-pressed="false"><span class="scene-number">10</span><span><strong>Vector tiles</strong><small>olms · MVT · dynamic style</small></span><span aria-hidden="true">↗</span></button>
+</nav><div class="field-note"><span class="eyebrow">FIELD NOTES</span><p id="scene-details">Scenes 02 and 03 consume the same local style document through two different renderers. Scene 05 reprojects the same features and rotates the view. Scene 06 adds select, modify, snap and draw interactions. Scene 07 fetches KML and parses it with ol.format.Kml. Scene 08 contrasts world-anchored markers and overlays with a screen-fixed HUD. Scene 09 clusters generated points. Scene 10 renders vector tiles from a MapLibre style through olms.</p></div></aside>
 <section class="example" aria-labelledby="scene-title"><div class="example-heading"><div><h2 id="scene-title">OpenLayers, from Java</h2><p id="scene-description">Loading the Java application…</p></div><span class="location">London, UK</span></div>
 <div class="map-wrap"><div id="map" aria-label="Interactive map of London" tabindex="0"></div></div>
 <div class="map-tools"><div class="controls"><button id="zoom-in">Zoom in</button><button id="zoom-out">Zoom out</button><button id="center">Recenter</button></div><span id="zoom">Zoom: —</span></div>
@@ -32,15 +33,18 @@
 <div class="interaction"><p id="position">Click the map to read a coordinate in Java.</p><p id="clicks">Map clicks: 0</p></div>
 <p id="status" role="status" aria-live="polite">Loading…</p>
 </section></div>
-<div class="below"><section class="code-panel"><div class="panel-heading"><h2>The Java behind it</h2><span>API excerpt</span></div><pre><code>Coordinate world = event.getCoordinate();
-Pixel screen = event.getPixel();
-
-Feature marker = new Feature(new Point(world));
-source.addFeature(marker);
-
-screenHud.textContent =
-    "pixel " + screen.getX() + ", " + screen.getY();</code></pre><a href="https://github.com/instanto-io/openlayers-tea/tree/main/openlayers-demo/src/main/java/io/instanto/compat/maps">Explore the full example source ↗</a></section>
-<section class="lifecycle"><p class="eyebrow">FROM STYLES TO GIS</p><h2>Projections, editing, KML and annotations</h2><p>Scene 05 reprojects the same vector data into Web Mercator or WGS84, rotates the view and adds a zoom slider, WMS base layer and overview map. Scene 06 wires select, modify, snap and draw interactions to a vector source. Scene 07 fetches KML and parses its placemarks in Java. Scene 08 places world markers and a DOM overlay, then reads pixel coordinates for a screen-fixed HUD. Scene 09 clusters generated points and labels each cluster with its feature count.</p><p>The map is recreated when you switch scenes, so listeners, interactions and the MapLibre instance are released with the old map.</p></section></div>
+<div class="below"><section class="code-panel"><div class="panel-heading"><h2>The Java behind it</h2><span>API excerpt</span></div><pre><code>OpenLayersMapboxStyle.apply(
+        map, "styles/vector-tiles.json")
+    .then(applied -&gt; {
+      // MapLibre fill, line and circle layers
+      // are now native OpenLayers layers.
+      return null;
+    })
+    .catch_(error -&gt; {
+      showError(error);
+      return null;
+    });</code></pre><a href="https://github.com/instanto-io/openlayers-tea/tree/main/openlayers-demo/src/main/java/io/instanto/compat/maps">Explore the full example source ↗</a></section>
+<section class="lifecycle"><p class="eyebrow">FROM STYLES TO GIS</p><h2>Projections, editing, KML, annotations and vector tiles</h2><p>Scene 05 reprojects the same vector data into Web Mercator or WGS84, rotates the view and adds a zoom slider, WMS base layer and overview map. Scene 06 wires select, modify, snap and draw interactions to a vector source. Scene 07 fetches KML and parses its placemarks in Java. Scene 08 places world markers and a DOM overlay, then reads pixel coordinates for a screen-fixed HUD. Scene 09 clusters generated points. Scene 10 turns a MapLibre vector style into native OpenLayers fill, line and circle layers through olms.</p><p>The map is recreated when you switch scenes, so listeners, interactions and the MapLibre instance are released with the old map.</p></section></div>
 <footer><a href="legal/">Licenses &amp; notices</a><span>OpenLayers for TeaVM · gwt-ol3 adapted to TeaVM</span><span>Map tiles by OpenStreetMap. Tiles need a connection; code and example data are served locally.</span></footer>
 </main><script src="maps.js"></script><script>main();</script>
 </body></html>

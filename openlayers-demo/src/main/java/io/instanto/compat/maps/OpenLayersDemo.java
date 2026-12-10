@@ -69,6 +69,7 @@ public final class OpenLayersDemo {
   private static final String CLICK_EVENT = "click";
   private static final String ARIA_PRESSED = "aria-pressed";
   private static final String STYLE_URL = "styles/osm-raster.json";
+  private static final String VECTOR_TILES_STYLE_URL = "styles/vector-tiles.json";
   private static final String VECTOR_URL = "data/london.geojson";
   private static final String KML_URL = "data/london.kml";
   private static final String MERCATOR = "EPSG:3857";
@@ -82,7 +83,8 @@ public final class OpenLayersDemo {
     "scene-edit",
     "scene-kml",
     "scene-annotations",
-    "scene-clustering"
+    "scene-clustering",
+    "scene-vector-tiles"
   };
   private static final String[] TITLES = {
     "Raster map",
@@ -93,7 +95,8 @@ public final class OpenLayersDemo {
     "Draw & edit",
     "KML layer",
     "World & screen",
-    "Clustering"
+    "Clustering",
+    "Vector tiles"
   };
   private static final String[] DESCRIPTIONS = {
     "ol.Map, ol.View and an OpenStreetMap tile layer from Java.",
@@ -104,7 +107,8 @@ public final class OpenLayersDemo {
     "Select, modify, draw and delete features in a GeoJSON source.",
     "Fetch KML, parse it with ol.format.Kml and reproject its features in Java.",
     "World markers and DOM overlays beside a screen-fixed HUD and pixel conversion.",
-    "Cluster many points with count labels and expand them programmatically."
+    "Cluster many points with count labels and expand them programmatically.",
+    "A MapLibre vector style translated to native OpenLayers layers by olms."
   };
 
   private static final int RASTER = 0;
@@ -116,6 +120,7 @@ public final class OpenLayersDemo {
   private static final int KML = 6;
   private static final int ANNOTATIONS = 7;
   private static final int CLUSTERING = 8;
+  private static final int VECTOR_TILES = 9;
 
   private static Map map;
   private static int scene;
@@ -229,7 +234,7 @@ public final class OpenLayersDemo {
   }
 
   private static void showScene() {
-    if (scene == STYLE && !mapboxStyleReady) {
+    if ((scene == STYLE || scene == VECTOR_TILES) && !mapboxStyleReady) {
       if (!mapboxStyleLoading) {
         mapboxStyleLoading = true;
         status("Loading the MapLibre style runtime…");
@@ -237,7 +242,7 @@ public final class OpenLayersDemo {
             () -> {
               mapboxStyleLoading = false;
               mapboxStyleReady = true;
-              if (scene == STYLE) render();
+              if (scene == STYLE || scene == VECTOR_TILES) render();
             },
             error -> {
               mapboxStyleLoading = false;
@@ -273,7 +278,7 @@ public final class OpenLayersDemo {
     ViewOptions viewOptions = OLFactory.createOptions();
     viewOptions.setProjection(projection);
     viewOptions.setCenter(centerFor(projection));
-    viewOptions.setZoom(12);
+    viewOptions.setZoom(scene == VECTOR_TILES ? 4 : 12);
 
     MapOptions mapOptions = OLFactory.createOptions();
     mapOptions.setTarget("map");
@@ -299,8 +304,10 @@ public final class OpenLayersDemo {
       addKmlScene(current);
     } else if (scene == ANNOTATIONS) {
       addAnnotationsScene(current);
-    } else {
+    } else if (scene == CLUSTERING) {
       addClusteringScene(current);
+    } else {
+      addVectorTiles(current);
     }
     bindMapEvents(current);
     addScaleLine(current);
@@ -335,6 +342,22 @@ public final class OpenLayersDemo {
             error -> {
               if (map == current) {
                 loadFailed("Could not apply the MapLibre style: " + error);
+              }
+              return null;
+            });
+  }
+
+  private static void addVectorTiles(Map current) {
+    OpenLayersMapboxStyle.apply(current, VECTOR_TILES_STYLE_URL)
+        .then(
+            applied -> {
+              if (map == current) status("Ready · vector tiles");
+              return null;
+            })
+        .catch_(
+            error -> {
+              if (map == current) {
+                loadFailed("Could not apply the vector tile style: " + error);
               }
               return null;
             });
@@ -1003,6 +1026,7 @@ public final class OpenLayersDemo {
     if (scene == KML) return "Loading KML…";
     if (scene == ANNOTATIONS) return "Ready · annotations";
     if (scene == CLUSTERING) return "Loading clusters…";
+    if (scene == VECTOR_TILES) return "Applying vector tile style…";
     return "Loading vector GeoJSON…";
   }
 

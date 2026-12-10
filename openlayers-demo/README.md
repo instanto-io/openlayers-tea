@@ -1,6 +1,6 @@
 # OpenLayers showcase
 
-The showcase is a TeaVM-compiled page with nine scenes:
+The showcase is a TeaVM-compiled page with ten scenes:
 
 1. a raster OpenLayers map using `ol.Map`, `ol.View` and `ol.source.OSM`;
 2. a MapLibre-style scene built from the local `styles/osm-raster.json`
@@ -18,7 +18,9 @@ The showcase is a TeaVM-compiled page with nine scenes:
 8. an annotations scene with a world marker, a world-anchored DOM overlay,
    click-to-place points, programmatic anchor movement and a screen-fixed HUD;
 9. a clustering scene with generated points, count labels and programmatic
-   cluster expansion.
+   cluster expansion;
+10. a vector-tile scene that applies a MapLibre style through `olms` and
+    renders native OpenLayers fill, line and circle layers.
 
 All scenes come from Java. The page also demonstrates map events, zoom and
 recenter controls, scene destruction/recreation, loader sharing and packaged
@@ -63,6 +65,8 @@ Chromium through Playwright, and:
   places a marker and moves the world anchor;
 - switches to the clustering scene, checks the cluster count and count labels,
   then expands a cluster programmatically;
+- switches to the vector-tile scene, checks style application, zoom level and
+  intercepted MVT requests;
 - switches back to the raster scene and checks that listeners do not leak;
 - validates the legal page links.
 
@@ -71,8 +75,12 @@ is deterministic and does not depend on public map services. Screenshots are
 written to `target/openlayers-raster.png`, `target/openlayers-mapbox-style.png`,
 `target/openlayers-maplibre-layer.png`, `target/openlayers-vector.png`,
 `target/openlayers-projection.png`, `target/openlayers-edit.png`,
-`target/openlayers-kml.png`, `target/openlayers-annotations.png` and
-`target/openlayers-clustering.png`.
+`target/openlayers-kml.png`, `target/openlayers-annotations.png`,
+`target/openlayers-clustering.png` and `target/openlayers-vector-tiles.png`.
+
+The vector-tile contract uses a synthetic MVT fixture generated with
+`mapbox_vector_tile`; the live showcase reads MapLibre demo tiles.
+
 
 To run only the browser contract after a build:
 

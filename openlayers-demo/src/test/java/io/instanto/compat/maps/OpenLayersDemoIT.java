@@ -75,6 +75,8 @@ public class OpenLayersDemoIT {
           new java.util.concurrent.atomic.AtomicInteger();
       java.util.concurrent.atomic.AtomicInteger wms =
           new java.util.concurrent.atomic.AtomicInteger();
+      java.util.concurrent.atomic.AtomicInteger vectorTiles =
+          new java.util.concurrent.atomic.AtomicInteger();
       page.onPageError(
           error -> {
             errors.add(error);
@@ -82,6 +84,11 @@ public class OpenLayersDemoIT {
           });
       page.onConsoleMessage(message -> System.out.println("Browser: " + message.text()));
       byte[] tile = testTile();
+      byte[] vectorTile;
+      try (var input = OpenLayersDemoIT.class.getResourceAsStream("/vector-demo.pbf")) {
+        assertNotNull("Missing vector tile fixture", input);
+        vectorTile = input.readAllBytes();
+      }
       page.route(
           "https://tile.openstreetmap.org/**",
           route -> {
@@ -99,6 +106,16 @@ public class OpenLayersDemoIT {
             wms.incrementAndGet();
             route.fulfill(
                 new Route.FulfillOptions().setContentType("image/png").setBodyBytes(tile));
+          });
+      page.route(
+          "https://demotiles.maplibre.org/**",
+          route -> {
+            vectorTiles.incrementAndGet();
+            route.fulfill(
+                new Route.FulfillOptions()
+                    .setContentType("application/x-protobuf")
+                    .setHeaders(Map.of("Access-Control-Allow-Origin", "*"))
+                    .setBodyBytes(vectorTile));
           });
       page.addInitScript("window.addEventListener('error', e => window.__testError=e.message)");
       page.navigate("http://127.0.0.1:" + server.getAddress().getPort() + "/?verify-api");
@@ -309,6 +326,20 @@ public class OpenLayersDemoIT {
       page.locator("#expand-cluster").click();
       page.waitForFunction("Number(document.body.dataset.clusterZoom) > 12");
       assertTrue(Integer.parseInt(page.locator("body").getAttribute("data-cluster-expanded")) > 0);
+
+      page.locator("#scene-vector-tiles").click();
+      page.waitForFunction(
+          "document.querySelector('#status').textContent.startsWith('Ready · vector tiles')",
+          null,
+          new Page.WaitForFunctionOptions().setTimeout(30_000));
+      assertTrue(page.locator("#zoom").textContent().contains("4"));
+      page.waitForFunction("document.querySelectorAll('.ol-layer canvas').length > 0");
+      page.waitForTimeout(1000);
+      assertTrue("Expected vector tile requests", vectorTiles.get() > 0);
+      page.screenshot(
+          new Page.ScreenshotOptions()
+              .setPath(Path.of("target/openlayers-vector-tiles.png"))
+              .setFullPage(true));
 
       page.locator("#scene-raster").click();
       page.waitForFunction(
