@@ -1,16 +1,14 @@
 {
   "version": 8,
-  "name": "OpenLayers vector tiles",
+  "name": "OpenFreeMap vector tiles",
   "metadata": {
-    "openlayers-tea": "Vector tiles translated to native OpenLayers layers by olms"
+    "openlayers-tea": "OpenFreeMap vector tiles translated to native OpenLayers layers by olms"
   },
   "sources": {
-    "demo": {
+    "openfreemap": {
       "type": "vector",
-      "tiles": ["https://demotiles.maplibre.org/tiles/{z}/{x}/{y}.pbf"],
-      "minzoom": 0,
-      "maxzoom": 6,
-      "attribution": "MapLibre demo tiles"
+      "url": "https://tiles.openfreemap.org/planet",
+      "attribution": "© OpenStreetMap contributors"
     }
   },
   "layers": [
@@ -18,51 +16,78 @@
       "id": "background",
       "type": "background",
       "paint": {
-        "background-color": "#e8efe9"
+        "background-color": "#f2f3f0"
       }
     },
     {
-      "id": "countries-fill",
+      "id": "landcover",
       "type": "fill",
-      "source": "demo",
-      "source-layer": "countries",
+      "source": "openfreemap",
+      "source-layer": "landcover",
       "paint": {
-        "fill-color": "#dcebe4",
-        "fill-opacity": 0.9,
-        "fill-outline-color": "#24785a"
+        "fill-color": "#e4ecdf",
+        "fill-opacity": 0.8
       }
     },
     {
-      "id": "countries-line",
+      "id": "water",
+      "type": "fill",
+      "source": "openfreemap",
+      "source-layer": "water",
+      "paint": {
+        "fill-color": "#b9d9e8"
+      }
+    },
+    {
+      "id": "park",
+      "type": "fill",
+      "source": "openfreemap",
+      "source-layer": "park",
+      "paint": {
+        "fill-color": "#d6e8cf",
+        "fill-opacity": 0.9
+      }
+    },
+    {
+      "id": "landuse",
+      "type": "fill",
+      "source": "openfreemap",
+      "source-layer": "landuse",
+      "paint": {
+        "fill-color": "#ece8df",
+        "fill-opacity": 0.7
+      }
+    },
+    {
+      "id": "building",
+      "type": "fill",
+      "source": "openfreemap",
+      "source-layer": "building",
+      "paint": {
+        "fill-color": "#ddd6ca",
+        "fill-opacity": 0.8
+      }
+    },
+    {
+      "id": "transportation",
       "type": "line",
-      "source": "demo",
-      "source-layer": "countries",
+      "source": "openfreemap",
+      "source-layer": "transportation",
       "paint": {
-        "line-color": "#24785a",
-        "line-width": 1,
-        "line-opacity": 0.7
+        "line-color": "#8b8b8b",
+        "line-width": 1.2
       }
     },
     {
-      "id": "geolines",
-      "type": "line",
-      "source": "demo",
-      "source-layer": "geolines",
-      "paint": {
-        "line-color": "#5d6f68",
-        "line-width": 1.5
-      }
-    },
-    {
-      "id": "centroids",
+      "id": "place",
       "type": "circle",
-      "source": "demo",
-      "source-layer": "centroids",
+      "source": "openfreemap",
+      "source-layer": "place",
       "paint": {
-        "circle-radius": 5,
+        "circle-radius": 3.5,
         "circle-color": "#24785a",
         "circle-stroke-color": "#ffffff",
-        "circle-stroke-width": 2
+        "circle-stroke-width": 1.5
       }
     }
   ]

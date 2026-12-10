@@ -108,14 +108,24 @@ public class OpenLayersDemoIT {
                 new Route.FulfillOptions().setContentType("image/png").setBodyBytes(tile));
           });
       page.route(
-          "https://demotiles.maplibre.org/**",
+          "https://tiles.openfreemap.org/**",
           route -> {
-            vectorTiles.incrementAndGet();
-            route.fulfill(
-                new Route.FulfillOptions()
-                    .setContentType("application/x-protobuf")
-                    .setHeaders(Map.of("Access-Control-Allow-Origin", "*"))
-                    .setBodyBytes(vectorTile));
+            String url = route.request().url();
+            if (url.endsWith("/planet") || url.endsWith("/planet/")) {
+              route.fulfill(
+                  new Route.FulfillOptions()
+                      .setContentType("application/json")
+                      .setHeaders(Map.of("Access-Control-Allow-Origin", "*"))
+                      .setBody(
+                          "{\"tilejson\":\"3.0.0\",\"tiles\":[\"https://tiles.openfreemap.org/planet/test/{z}/{x}/{y}.pbf\"],\"minzoom\":0,\"maxzoom\":6}"));
+            } else {
+              vectorTiles.incrementAndGet();
+              route.fulfill(
+                  new Route.FulfillOptions()
+                      .setContentType("application/x-protobuf")
+                      .setHeaders(Map.of("Access-Control-Allow-Origin", "*"))
+                      .setBodyBytes(vectorTile));
+            }
           });
       page.addInitScript("window.addEventListener('error', e => window.__testError=e.message)");
       page.navigate("http://127.0.0.1:" + server.getAddress().getPort() + "/?verify-api");

@@ -19,8 +19,9 @@ The showcase is a TeaVM-compiled page with ten scenes:
    click-to-place points, programmatic anchor movement and a screen-fixed HUD;
 9. a clustering scene with generated points, count labels and programmatic
    cluster expansion;
-10. a vector-tile scene that applies a MapLibre style through `olms` and
-    renders native OpenLayers fill, line and circle layers.
+10. a vector-tile scene that applies a MapLibre style over OpenFreeMap vector
+    tiles through `olms` and renders native OpenLayers fill, line and circle
+    layers.
 
 All scenes come from Java. The page also demonstrates map events, zoom and
 recenter controls, scene destruction/recreation, loader sharing and packaged
@@ -79,7 +80,8 @@ written to `target/openlayers-raster.png`, `target/openlayers-mapbox-style.png`,
 `target/openlayers-clustering.png` and `target/openlayers-vector-tiles.png`.
 
 The vector-tile contract uses a synthetic MVT fixture generated with
-`mapbox_vector_tile`; the live showcase reads MapLibre demo tiles.
+`mapbox_vector_tile`; the live showcase reads OpenFreeMap vector tiles
+(`tiles.openfreemap.org`, © OpenStreetMap contributors).
 
 
 To run only the browser contract after a build:
